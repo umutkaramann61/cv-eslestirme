@@ -73,6 +73,7 @@
   </fieldset>
 
   <label class="kutu"><input type="checkbox" name="surucu_belgesi" value="1" {% if ilan.surucu_belgesi %}checked{% endif %}> Sürücü belgesi isteniyor</label>
+  <label class="kutu"><input type="checkbox" name="askerlik_sarti" value="1" {% if ilan.askerlik_sarti %}checked{% endif %}> Askerliğini yapmış veya muaf olmalı <small class="soluk">(erkek adaylar için)</small></label>
 
   <label>İlan detayı <small>(iş tanımı, çalışma saatleri, deneyimli/deneyimsiz, yan haklar…)</small>
     <textarea name="ilan_detayi" rows="6">{{ ilan.ilan_detayi or '' }}</textarea></label>

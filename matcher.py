@@ -4,13 +4,13 @@ Puan (100 üzerinden):
   Uzmanlık alanları ........ 45  (ilanın aradığı alanlarda deneyim var mı; robot markası dahil)
   Deneyim süresi ........... 20  (ilgili alanlardaki toplam süre / istenen en az süre)
   Mezuniyet alanı .......... 15
-  Sürücü belgesi ........... 10
+  Şartlar .................. 10  (sürücü belgesi ve askerlik; istenenler karşılanıyor mu)
   İlçe ..................... 10  (aynı ilçe ise)
 Filtreler: il aynı olmalı; iş arayan sektör seçtiyse sektör aynı olmalı ("Tümü" ise hepsi).
 """
 from datetime import date
 
-from secenekler import MAKS_DENEYIM
+from secenekler import ASKERLIK_UYGUN, MAKS_DENEYIM
 
 
 def _months(giris, cikis):
@@ -38,14 +38,19 @@ def parse_seeker(form):
         "sektor": form.get("sektor", "").strip(),  # boş = Tümü
         "mezuniyet": form.get("mezuniyet", "").strip(),
         "surucu_belgesi": form.get("surucu_belgesi") in ("1", "on"),
+        "askerlik": form.get("askerlik", "").strip(),
         "deneyimler": [],
     }
     hatalar = []
     if not s["il"]:
         hatalar.append("Lütfen il seçin.")
     for i in range(1, MAKS_DENEYIM + 1):
-        alan = form.get(f"d{i}_alan", "").strip()
-        if not alan:
+        getlist = getattr(form, "getlist", None)
+        alanlar = getlist(f"d{i}_alan") if getlist else form.get(f"d{i}_alan", [])
+        if isinstance(alanlar, str):
+            alanlar = [alanlar]
+        alanlar = [a.strip() for a in alanlar if a and a.strip()]
+        if not alanlar:
             continue
         giris = form.get(f"d{i}_giris", "").strip()
         cikis = form.get(f"d{i}_cikis", "").strip()
@@ -56,7 +61,7 @@ def parse_seeker(form):
             hatalar.append(f"{i}. deneyimde çıkış tarihi girişten önce olamaz.")
             continue
         markalar = form.getlist(f"d{i}_marka") if hasattr(form, "getlist") else form.get(f"d{i}_marka", [])
-        s["deneyimler"].append({"alan": alan, "firma": form.get(f"d{i}_firma", "").strip(),
+        s["deneyimler"].append({"alanlar": alanlar, "firma": form.get(f"d{i}_firma", "").strip(),
                                 "giris": giris, "cikis": cikis,
                                 "ay": _months(giris, cikis), "sure": _yil_metni(_months(giris, cikis)),
                                 "markalar": list(markalar)})
@@ -75,8 +80,9 @@ def score(seeker, job):
     deneyim_ay = {}
     deneyim_marka = {}
     for d in seeker["deneyimler"]:
-        deneyim_ay[d["alan"]] = deneyim_ay.get(d["alan"], 0) + d["ay"]
-        deneyim_marka.setdefault(d["alan"], set()).update(d["markalar"])
+        for alan in d["alanlar"]:
+            deneyim_ay[alan] = deneyim_ay.get(alan, 0) + d["ay"]
+            deneyim_marka.setdefault(alan, set()).update(d["markalar"])
 
     # 1) Uzmanlık (45)
     istenen = job.get("uzmanliklar") or []
@@ -103,7 +109,9 @@ def score(seeker, job):
         uzmanlik = 45
 
     # 2) Deneyim süresi (20)
-    ilgili_ay = sum(deneyim_ay.get(a, 0) for a in istenen) if istenen else sum(deneyim_ay.values())
+    # Aynı işteki birden fazla alan süreyi katlamasın: ilgili alanı içeren işlerin süresi bir kez sayılır
+    ilgili_ay = sum(d["ay"] for d in seeker["deneyimler"]
+                    if not istenen or set(d["alanlar"]) & set(istenen))
     min_yil = int(job.get("min_deneyim") or 0)
     if min_yil <= 0:
         sure = 20
@@ -126,16 +134,24 @@ def score(seeker, job):
         mezuniyet = 0
         eksik.append("Mezuniyet: " + " / ".join(mez))
 
-    # 4) Sürücü belgesi (10)
+    # 4) Şartlar: sürücü belgesi + askerlik (10)
+    sartlar, karsilanan = 0, 0
     if job.get("surucu_belgesi"):
+        sartlar += 1
         if seeker["surucu_belgesi"]:
-            belge = 10
+            karsilanan += 1
             eslesen.append("Sürücü belgesi")
         else:
-            belge = 0
             eksik.append("Sürücü belgesi isteniyor")
-    else:
-        belge = 10
+    if job.get("askerlik_sarti"):
+        sartlar += 1
+        if seeker.get("askerlik") in ASKERLIK_UYGUN:
+            karsilanan += 1
+            eslesen.append(f"Askerlik: {seeker['askerlik']}")
+        else:
+            durum = seeker.get("askerlik") or "belirtilmedi"
+            eksik.append(f"Askerlik yapılmış/muaf olmalı (sizde: {durum})")
+    belge = 10 * karsilanan / sartlar if sartlar else 10
 
     # 5) İlçe (10)
     if not job.get("ilce") or not seeker["ilce"]:

@@ -58,6 +58,7 @@ UZMANLIK_ALANLARI = [
     "PLC Programlama", "HMI Programlama", "SCADA Programlama", "Mekanik Tasarım",
     "Robot Programlama", "Gömülü Sistem PCB Tasarım", "Pano Tasarımı", "Proje Mühendisliği",
     "Satış Mühendisliği", "Bakım Mühendisliği", "Pano Montajı",
+    "Kalite Birimi", "Talaşlı İmalat (CNC)", "Makina Montaj",
 ]
 
 ROBOT_MARKALARI = ["Kuka", "Fanuc", "ABB", "Yaskawa"]
@@ -69,3 +70,7 @@ DENEYIM_SECENEKLERI = [(0, "Deneyimsiz olabilir"), (1, "En az 1 yıl"), (2, "En 
                        (3, "En az 3 yıl"), (5, "En az 5 yıl")]
 
 MAKS_DENEYIM = 3  # İş arayanın girebileceği deneyim sayısı
+
+# Askerlik durumu (iş arayan) — "uygun" sayılanlar işletmenin askerlik şartını karşılar
+ASKERLIK_DURUMLARI = ["Yapıldı", "Muaf", "Tecilli", "Yapılmadı", "Yükümlü değil"]
+ASKERLIK_UYGUN = {"Yapıldı", "Muaf", "Yükümlü değil"}

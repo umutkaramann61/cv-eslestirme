@@ -22,7 +22,7 @@ FIELDS = [
     ("il", False), ("ilce", False), ("sektor", False), ("mezuniyet_alanlari", True),
     ("uzmanliklar", True), ("robot_markalari", True), ("min_deneyim", False),
     ("surucu_belgesi", False), ("ilan_detayi", False), ("basvuru", False), ("son_tarih", False),
-    ("durum", False), ("instagram", False),
+    ("durum", False), ("instagram", False), ("askerlik_sarti", False),
 ]
 NAMES = [f for f, _ in FIELDS]
 DURUMLAR = ("bekliyor", "yayinda", "pasif")
@@ -67,7 +67,7 @@ def _run(sql, params=(), fetch=None):
 def init_db(seed_file=None):
     id_col = "SERIAL PRIMARY KEY" if _is_pg() else "INTEGER PRIMARY KEY AUTOINCREMENT"
     cols = ",\n".join(
-        f"{n} INTEGER DEFAULT 0" if n in ("min_deneyim", "surucu_belgesi") else f"{n} TEXT DEFAULT ''"
+        f"{n} INTEGER DEFAULT 0" if n in ("min_deneyim", "surucu_belgesi", "askerlik_sarti") else f"{n} TEXT DEFAULT ''"
         for n in NAMES
     )
     _run(f"CREATE TABLE IF NOT EXISTS {TABLE} (id {id_col}, {cols}, olusturma TEXT DEFAULT '')")
@@ -79,7 +79,7 @@ def init_db(seed_file=None):
         mevcut = {r["name"] for r in _run(f"PRAGMA table_info({TABLE})", fetch="all")}
     for n in NAMES:
         if n not in mevcut:
-            tip = "INTEGER DEFAULT 0" if n in ("min_deneyim", "surucu_belgesi") else "TEXT DEFAULT ''"
+            tip = "INTEGER DEFAULT 0" if n in ("min_deneyim", "surucu_belgesi", "askerlik_sarti") else "TEXT DEFAULT ''"
             _run(f"ALTER TABLE {TABLE} ADD COLUMN {n} {tip}")
     # Basit anahtar-değer ayarları (Instagram anahtarı, son kontrol zamanı vb.)
     _run("CREATE TABLE IF NOT EXISTS ayarlar (anahtar TEXT PRIMARY KEY, deger TEXT DEFAULT '')")
@@ -110,7 +110,7 @@ def _clean(data):
                 out[name] = max(0, int(data.get(name) or 0))
             except ValueError:
                 out[name] = 0
-        elif name == "surucu_belgesi":
+        elif name in ("surucu_belgesi", "askerlik_sarti"):
             out[name] = 1 if data.get(name) in (1, True, "1", "on", "evet") else 0
         else:
             out[name] = str(data.get(name) or "").strip()

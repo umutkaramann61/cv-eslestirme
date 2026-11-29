@@ -29,16 +29,17 @@
   {% for i in range(1, S.MAKS_DENEYIM + 1) %}
   <fieldset class="deneyim" data-no="{{ i }}">
     <legend>{{ i }}. deneyim</legend>
-    <div class="dortlu">
-      <label>Alan
-        <select name="d{{ i }}_alan" class="d-alan">
-          <option value="">— Seçin —</option>
-          {% for x in S.UZMANLIK_ALANLARI %}<option {% if form.get('d%d_alan' % i) == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
-        </select>
-      </label>
+    <div class="uclu">
       <label>Çalıştığı firma<input name="d{{ i }}_firma" value="{{ form.get('d%d_firma' % i, '') }}" placeholder="Firma adı"></label>
       <label>Giriş tarihi<input type="month" name="d{{ i }}_giris" value="{{ form.get('d%d_giris' % i, '') }}"></label>
       <label>Çıkış tarihi<input type="month" name="d{{ i }}_cikis" value="{{ form.get('d%d_cikis' % i, '') }}"></label>
+    </div>
+    {% set secili_alan = form.getlist('d%d_alan' % i) if form.getlist is defined else [] %}
+    <div class="alan-sec">
+      <span class="alan-baslik">Bu işte çalıştığın alanlar <small>(birden fazla seçebilirsin)</small></span>
+      {% for x in S.UZMANLIK_ALANLARI %}
+      <label class="kutu"><input type="checkbox" class="d-alan" name="d{{ i }}_alan" value="{{ x }}" {% if x in secili_alan %}checked{% endif %}> {{ x }}</label>
+      {% endfor %}
     </div>
     <div class="markalar" hidden>
       <span>Robot markası:</span>
@@ -52,17 +53,23 @@
 
   <h2>Diğer</h2>
   <label class="kutu"><input type="checkbox" name="surucu_belgesi" value="1" {% if form.get('surucu_belgesi') %}checked{% endif %}> Sürücü belgem var</label>
+  <label class="dar-alan">Askerlik durumu
+    <select name="askerlik">
+      <option value="">— Seçin —</option>
+      {% for x in S.ASKERLIK_DURUMLARI %}<option {% if form.get('askerlik') == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
+    </select>
+  </label>
 
   <button class="btn" type="submit">Uygun ilanları göster</button>
 </form>
 {% endblock %}
 {% block scripts %}
 <script>
-  // "Robot Programlama" seçilince marka seçeneklerini göster
+  // "Robot Programlama" işaretlenince marka seçeneklerini göster
   document.querySelectorAll('fieldset.deneyim').forEach(function (fs) {
-    var sel = fs.querySelector('.d-alan'), m = fs.querySelector('.markalar');
-    function g() { m.hidden = sel.value !== 'Robot Programlama'; }
-    sel.addEventListener('change', g); g();
+    var robot = fs.querySelector('.d-alan[value="Robot Programlama"]'), m = fs.querySelector('.markalar');
+    function g() { m.hidden = !robot.checked; }
+    robot.addEventListener('change', g); g();
   });
 </script>
 {% endblock %}

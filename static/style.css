@@ -124,3 +124,20 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
 .instagram-media { max-width: 420px !important; min-width: 280px !important; width: 100% !important; margin: 12px 0 !important; }
 .ig-rozet { display: inline-block; font-size: .7rem; font-weight: 700; color: #fff; padding: 1px 6px; border-radius: 6px;
   background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); vertical-align: middle; }
+.alan-sec { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 2px 0 10px; }
+.alan-sec .alan-baslik { flex-basis: 100%; font-weight: 500; margin-bottom: 6px; }
+.alan-sec .alan-baslik small { color: var(--soluk); font-weight: 400; }
+.alan-sec label.kutu { font-weight: 400; margin-bottom: 6px; font-size: .95rem; }
+.dar-alan { max-width: 320px; }
+.ilan-liste { display: flex; flex-direction: column; gap: 8px; }
+.ilan-satir { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; margin: 0; }
+.ilan-satir[open] { border-color: var(--ana); }
+.ilan-satir summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 16px; cursor: pointer; color: var(--yazi); }
+.ilan-satir summary::-webkit-details-marker { display: none; }
+.ilan-satir summary:hover { background: var(--ana-acik); border-radius: 10px; }
+.ilan-satir-baslik { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ilan-satir-baslik b { font-size: 1.02rem; }
+.ilan-satir .ok { transition: transform .2s; color: var(--soluk); }
+.ilan-satir[open] .ok { transform: rotate(180deg); }
+.ilan-satir-detay { padding: 0 16px 14px; border-top: 1px solid var(--cizgi); }

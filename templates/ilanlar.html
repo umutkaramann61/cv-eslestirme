@@ -10,12 +10,29 @@
     </select>
   </form>
 </div>
+<p class="soluk">Ayrıntıları görmek için ilanın başlığına tıklayın.</p>
+
+<div class="ilan-liste">
 {% for ilan in ilanlar %}
-<article class="kart">
-  {% include "_ilan_ozet.html" %}
-  {% include "_ilan_detay.html" %}
-</article>
+<details class="ilan-satir">
+  <summary>
+    <span class="ilan-satir-baslik">
+      {% if ilan.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span>{% endif %}
+      <b>{{ ilan.baslik }}</b>
+      <span class="soluk">{{ ilan.firma }} · {{ ilan.il }}{% if ilan.ilce %} / {{ ilan.ilce }}{% endif %}</span>
+    </span>
+    <span class="etiketler">
+      {% if ilan.calisma_turu %}<span class="etiket">{{ ilan.calisma_turu }}</span>{% endif %}
+      <span class="ok" aria-hidden="true">▾</span>
+    </span>
+  </summary>
+  <div class="ilan-satir-detay">
+    {% if ilan.sektor %}<p class="soluk">Sektör: {{ ilan.sektor }}</p>{% endif %}
+    {% include "_ilan_detay.html" %}
+  </div>
+</details>
 {% else %}
 <p>Şu anda yayında ilan yok.</p>
 {% endfor %}
+</div>
 {% endblock %}

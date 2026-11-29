@@ -170,6 +170,7 @@ def _form_as_job(form):
     for k in ("mezuniyet_alanlari", "uzmanliklar", "robot_markalari"):
         d[k] = form.getlist(k)
     d["surucu_belgesi"] = form.get("surucu_belgesi") in ("1", "on")
+    d["askerlik_sarti"] = form.get("askerlik_sarti") in ("1", "on")
     try:
         d["min_deneyim"] = int(form.get("min_deneyim") or 0)
     except ValueError:

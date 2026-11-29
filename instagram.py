@@ -103,6 +103,9 @@ UZMANLIK_KELIMELERI = {
     "Satış Mühendisliği": ["satış mühendis"],
     "Bakım Mühendisliği": ["bakım", "arıza", "maintenance"],
     "Pano Montajı": ["pano montaj", "kablaj", "pano kablo"],
+    "Kalite Birimi": ["kalite", "cmm", "iso 9001", "ölçüm teknisyen"],
+    "Talaşlı İmalat (CNC)": ["cnc", "talaşlı", "torna", "freze", "işleme merkezi"],
+    "Makina Montaj": ["makine montaj", "makina montaj", "mekanik montaj"],
 }
 
 
