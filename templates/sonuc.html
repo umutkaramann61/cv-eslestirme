@@ -5,6 +5,22 @@
   <h1>Sana uygun ilanlar ({{ sonuclar|length }})</h1>
   <a class="btn ikincil" href="javascript:history.back()">Bilgilerimi değiştir</a>
 </div>
+{% if cv_bilgi %}
+<div class="kart deneyim-ozet">
+  <b>CV'nden bulduklarımız</b> <span class="soluk">({{ dosya_adi }})</span>
+  <ul>
+    <li>Uzmanlık: {% for a in cv_bilgi.uzmanliklar %}<span class="cip var">{{ a }}</span>{% else %}<span class="soluk">bulunamadı</span>{% endfor %}
+      {% if cv_bilgi.robot_markalari %}<span class="soluk">· Robot: {{ cv_bilgi.robot_markalari | join(', ') }}</span>{% endif %}</li>
+    <li>Deneyim: {{ cv_bilgi.deneyim_metni or 'iş tarihleri bulunamadı' }}</li>
+    <li>Mezuniyet: {{ cv_bilgi.mezuniyetler | join(', ') if cv_bilgi.mezuniyetler else 'bulunamadı' }}</li>
+    <li>Konum: {{ cv_bilgi.il or 'bulunamadı' }}{% if cv_bilgi.ilce %} / {{ cv_bilgi.ilce }}{% endif %}
+      · Sürücü belgesi: {{ 'var' if cv_bilgi.surucu_belgesi else 'bulunamadı' }}
+      · Askerlik: {{ cv_bilgi.askerlik or 'belirtilmemiş' }}</li>
+  </ul>
+  <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('is_ara') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
+    {% if il_filtre %}Yalnızca {{ il_filtre }} ilindeki ilanlar gösteriliyor.{% endif %}</p>
+</div>
+{% else %}
 <p class="soluk">{{ seeker.il }}{% if seeker.ilce %} / {{ seeker.ilce }}{% endif %} · Sektör: {{ seeker.sektor or 'Tümü' }}
   · {{ seeker.deneyimler|length }} deneyim · Sürücü belgesi: {{ 'var' if seeker.surucu_belgesi else 'yok' }}{% if seeker.askerlik %} · Askerlik: {{ seeker.askerlik }}{% endif %}.
   Puanlar yol göstericidir; başvurmaktan çekinme!</p>
@@ -19,6 +35,7 @@
   {% endfor %}
   </ul>
 </div>
+{% endif %}
 {% endif %}
 
 {% for r in sonuclar %}
@@ -41,8 +58,8 @@
 </article>
 {% else %}
 <div class="kart">
-  <p>Seçtiğin il{% if seeker.sektor %} ve sektörde{% endif %} şu anda yayında ilan yok.</p>
-  <p class="soluk">Sektörü "Tümü" yaparak tekrar deneyebilir ya da <a href="{{ url_for('ilanlar') }}">tüm ilanlara</a> göz atabilirsin.</p>
+  <p>{% if seeker %}Seçtiğin il{% if seeker.sektor %} ve sektörde{% endif %}{% else %}Seçtiğin ilde{% endif %} şu anda yayında ilan yok.</p>
+  <p class="soluk">{% if seeker %}Sektörü "Tümü" yaparak tekrar deneyebilir ya da{% else %}"Tüm iller" seçerek tekrar deneyebilir ya da{% endif %} <a href="{{ url_for('ilanlar') }}">tüm ilanlara</a> göz atabilirsin.</p>
 </div>
 {% endfor %}
 {% endblock %}

@@ -141,3 +141,10 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
 .ilan-satir .ok { transition: transform .2s; color: var(--soluk); }
 .ilan-satir[open] .ok { transform: rotate(180deg); }
 .ilan-satir-detay { padding: 0 16px 14px; border-top: 1px solid var(--cizgi); }
+.cv-kutu { border-color: var(--ana); }
+.cv-kutu h2 { margin-top: 0; }
+.cv-kutu .satir { align-items: flex-end; }
+.cv-kutu .satir label { margin-bottom: 0; flex: 1; min-width: 200px; }
+.ayrac { display: flex; align-items: center; gap: 12px; color: var(--soluk); margin: 6px 0 10px; }
+.ayrac::before, .ayrac::after { content: ""; flex: 1; border-top: 1px solid var(--cizgi); }
+.form-baslik { font-size: 1.15rem; margin: 0 0 10px; }

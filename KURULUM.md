@@ -9,6 +9,10 @@ Sitenin iki bölümü var:
   (alan + giriş/çıkış tarihi; robot için marka) ve sürücü belgesini girer. Aynı ildeki ilanlar
   **0–100 uygunluk puanıyla**, uygun ve eksik yönleriyle listelenir.
 
+- **CV ile hızlı yol:** İş arayan formu doldurmak yerine CV'sini (PDF / Word / .txt) yükleyebilir. Site CV'deki
+  anahtar kelimelerden uzmanlık alanlarını, robot markasını, mezuniyeti, il/ilçeyi, ehliyet ve askerlik
+  bilgisini, iş tarihlerinden de toplam deneyimi çıkarır ve ilanları puanlar (CV kaydedilmez).
+  Taranmış (resim) PDF'lerden yazı okunamaz; o durumda Word dosyası veya form kullanılmalı.
 - **Puanlama:** Uzmanlık 45 · Deneyim süresi 20 · Mezuniyet 15 · Sürücü belgesi 10 · Aynı ilçe 10.
 - **Seçim listeleri** (iller, ilçeler, sektörler, mezuniyet ve uzmanlık alanları) `secenekler.py`
   dosyasındadır; değiştirmek için o dosyayı düzenlemek yeterlidir.

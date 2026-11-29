@@ -16,6 +16,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
+import anahtar
 import db
 import secenekler as S
 
@@ -31,8 +32,7 @@ _kilit = threading.Lock()
 
 
 # ---------------------------------------------------------------- yardımcılar
-def _kucuk(s):
-    return (s or "").replace("İ", "i").replace("I", "ı").lower()
+_kucuk = anahtar.kucuk
 
 
 def _get(path, params):
@@ -91,26 +91,8 @@ def _yenile_gerekirse():
 
 
 # ---------------------------------------------------------------- açıklamadan alan çıkarma
-UZMANLIK_KELIMELERI = {
-    "PLC Programlama": ["plc", "tia portal", "step 7", "s7-1200", "s7-1500", "siemens"],
-    "HMI Programlama": ["hmi", "operatör paneli", "wincc"],
-    "SCADA Programlama": ["scada"],
-    "Mekanik Tasarım": ["mekanik tasarım", "solidworks", "autocad", "catia", "inventor"],
-    "Robot Programlama": ["robot", "kuka", "fanuc", "abb", "yaskawa"],
-    "Gömülü Sistem PCB Tasarım": ["gömülü", "pcb", "embedded", "mikrodenetleyici"],
-    "Pano Tasarımı": ["pano tasarım", "eplan"],
-    "Proje Mühendisliği": ["proje mühendis"],
-    "Satış Mühendisliği": ["satış mühendis"],
-    "Bakım Mühendisliği": ["bakım", "arıza", "maintenance"],
-    "Pano Montajı": ["pano montaj", "kablaj", "pano kablo"],
-    "Kalite Birimi": ["kalite", "cmm", "iso 9001", "ölçüm teknisyen"],
-    "Talaşlı İmalat (CNC)": ["cnc", "talaşlı", "torna", "freze", "işleme merkezi"],
-    "Makina Montaj": ["makine montaj", "makina montaj", "mekanik montaj"],
-}
-
-
-def _kelime_var(metin, kelime):
-    return re.search(r"(?<![a-zçğıöşü0-9])" + re.escape(kelime), metin) is not None
+UZMANLIK_KELIMELERI = anahtar.UZMANLIK_KELIMELERI
+_kelime_var = anahtar.kelime_var
 
 
 def ilan_mi(caption):
@@ -122,22 +104,8 @@ def alanlari_cikar(caption):
     """Gönderi açıklamasından il, ilçe, uzmanlık vb. tahmin et (yönetici sonra düzeltir)."""
     m = _kucuk(caption)
     d = {"il": "", "ilce": "", "uzmanliklar": [], "robot_markalari": [], "surucu_belgesi": 0, "min_deneyim": 0}
-    for il in S.ILLER:
-        if _kelime_var(m, _kucuk(il)):
-            d["il"] = il
-            break
-    for il, ilceler in S.ILCELER.items():
-        for ilce in ilceler:
-            if _kelime_var(m, _kucuk(ilce)):
-                d["ilce"] = ilce
-                d["il"] = d["il"] or il
-                break
-        if d["ilce"]:
-            break
-    for alan, kelimeler in UZMANLIK_KELIMELERI.items():
-        if any(_kelime_var(m, k) for k in kelimeler):
-            d["uzmanliklar"].append(alan)
-    d["robot_markalari"] = [x for x in S.ROBOT_MARKALARI if _kelime_var(m, _kucuk(x))]
+    d["il"], d["ilce"] = anahtar.il_ilce_bul(m)
+    d["uzmanliklar"], d["robot_markalari"] = anahtar.uzmanlik_bul(m)
     if "ehliyet" in m or "sürücü belgesi" in m:
         d["surucu_belgesi"] = 1
     yil = re.search(r"(\d+)\s*(?:\+|yıl|sene)", m)

@@ -10,6 +10,7 @@ from flask import (Flask, Response, abort, flash, redirect, render_template,
                    request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import cv
 import db
 import instagram
 import matcher
@@ -19,7 +20,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 # Site başka bir sitenin içine (iframe) gömüldüğünde de çerezlerin çalışması için
@@ -144,6 +145,42 @@ def is_ara():
     sonuclar = matcher.match(seeker, db.list_jobs())
     # Gizlilik: iş arayan bilgileri kaydedilmez, yalnızca bu istekte işlenir.
     return render_template("sonuc.html", sonuclar=sonuclar, seeker=seeker)
+
+
+@app.route("/cv-eslestir", methods=["POST"])
+def cv_eslestir():
+    check_csrf()
+    f = request.files.get("cv_dosya")
+    if not f or not f.filename:
+        flash("Lütfen bir CV dosyası seçin.", "hata")
+        return redirect(url_for("is_ara"))
+    try:
+        metin = cv.metin_cikar(f.filename, f.read())
+    except ValueError as e:
+        flash(str(e), "hata")
+        return redirect(url_for("is_ara"))
+    except Exception:
+        flash("CV okunamadı. Dosya bozuk veya şifreli olabilir; formu doldurarak deneyin.", "hata")
+        return redirect(url_for("is_ara"))
+    metin = metin.strip()
+    if len(metin) < 30:
+        flash("CV'den yazı okunamadı (taranmış/resim PDF olabilir). Word dosyası yükleyin veya formu doldurun.", "hata")
+        return redirect(url_for("is_ara"))
+    if len(metin) > cv.MAX_KARAKTER:
+        flash("CV çok uzun. Lütfen birkaç sayfalık bir CV yükleyin.", "hata")
+        return redirect(url_for("is_ara"))
+    bilgi = cv.bilgi_cikar(metin)
+    il_filtre = request.form.get("il", "").strip()
+    sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
+    # Gizlilik: CV kaydedilmez, yalnızca bu istekte işlenir.
+    return render_template("sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi,
+                           il_filtre=il_filtre, dosya_adi=f.filename)
+
+
+@app.errorhandler(413)
+def cok_buyuk(_e):
+    flash("Dosya çok büyük (en fazla 5 MB).", "hata")
+    return redirect(url_for("is_ara"))
 
 
 @app.route("/ilan-ver", methods=["GET", "POST"])
