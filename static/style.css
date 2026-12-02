@@ -148,3 +148,16 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
 .ayrac { display: flex; align-items: center; gap: 12px; color: var(--soluk); margin: 6px 0 10px; }
 .ayrac::before, .ayrac::after { content: ""; flex: 1; border-top: 1px solid var(--cizgi); }
 .form-baslik { font-size: 1.15rem; margin: 0 0 10px; }
+.oneri-kutu { border-color: var(--sari); background: var(--sari-acik); }
+.oneri-kutu h2 { margin-top: 0; }
+.oneri-liste { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
+.oneri { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; padding: 10px 12px; }
+.oneri-sec { align-items: flex-start !important; margin-bottom: 6px; font-weight: 400; }
+.oneri-sec input { margin-top: 4px !important; }
+.oneri input[type=text], .oneri input:not([type]), .oneri select { margin-top: 2px; }
+.basari-kutu { border-color: var(--yesil); background: var(--yesil-acik); }
+.basari-kutu h2 { margin-top: 0; color: var(--yesil); }
+.skor { position: relative; }
+.fark { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: .72rem; font-weight: 700;
+  padding: 1px 6px; border-radius: 99px; color: #fff; }
+.fark.arti { background: var(--yesil); } .fark.eksi { background: var(--kirmizi); }

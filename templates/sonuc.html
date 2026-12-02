@@ -20,6 +20,53 @@
   <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('is_ara') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
     {% if il_filtre %}Yalnızca {{ il_filtre }} ilindeki ilanlar gösteriliyor.{% endif %}</p>
 </div>
+{% if guncel %}
+<div class="kart basari-kutu">
+  <h2>✓ CV'ne {{ eklenen }} madde eklendi</h2>
+  <p>Eklediklerin CV'nin sonunda <b>"Ek Beceriler ve Bilgiler"</b> başlığı altında. Puanlar güncel CV'ne göre yeniden hesaplandı.</p>
+  <a class="btn" download="{{ dosya_adi }}"
+     href="data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,{{ guncel }}">⬇ Güncel CV'mi indir (Word)</a>
+  <p class="soluk">İndirdikten sonra Word'de açıp düzenini kontrol etmeni öneririz. PDF'ten çevrilen CV'lerde yazı biçimi sadeleşir.</p>
+</div>
+{% endif %}
+
+{% if oneriler %}
+<form class="kart oneri-kutu" method="post" action="{{ url_for('cv_guncelle') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="cv_b64" value="{{ cv_b64 }}">
+  <input type="hidden" name="dosya_adi" value="{{ dosya_adi }}">
+  <input type="hidden" name="il" value="{{ il_filtre }}">
+  <input type="hidden" name="onceki" value="{{ onceki_json }}">
+  <h2>⚠ CV'ni güçlendir</h2>
+  <p>Sana en uygun ilanlarda istenen ama <b>CV'nde bulunamayan</b> şeyler aşağıda. Bunlar sende varsa ama CV'nde yazmıyorsa,
+    işaretle; site CV'ne ekleyip güncel CV'ni indirmeni sağlasın.</p>
+  <p class="uyari bilgi">Yalnızca <b>gerçekten sahip olduğun</b> bilgi ve becerileri ekle. İşverenler mülakatta bunları sorabilir.
+    Eklenecek metni istersen düzenleyebilirsin.</p>
+  <div class="oneri-liste">
+  {% for o in oneriler %}
+    <div class="oneri">
+      <label class="kutu oneri-sec"><input type="checkbox" name="ek" value="{{ o.no }}">
+        <span><span class="etiket">{{ o.tip }}</span> <b>{{ o.baslik }}</b>
+          <small class="soluk">· {{ o.ilanlar|length }} ilanda isteniyor: {{ o.ilanlar[:3] | join(', ') }}</small></span></label>
+      <input type="hidden" name="ek_tip_{{ o.no }}" value="{{ o.tip }}">
+      {% if o.secenekler %}
+        <select name="ek_metin_{{ o.no }}">{% for x in o.secenekler %}<option {% if x == o.ifade %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+      {% else %}
+        <input name="ek_metin_{{ o.no }}" value="{{ o.ifade }}" maxlength="200">
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <button class="btn" type="submit">Seçtiklerimi CV'me ekle ve tekrar eşleştir</button>
+</form>
+{% endif %}
+
+{% if tavsiyeler %}
+<div class="kart">
+  <h2>CV yazımı için tavsiyeler</h2>
+  <ul>{% for t in tavsiyeler %}<li>{{ t }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
 {% else %}
 <p class="soluk">{{ seeker.il }}{% if seeker.ilce %} / {{ seeker.ilce }}{% endif %} · Sektör: {{ seeker.sektor or 'Tümü' }}
   · {{ seeker.deneyimler|length }} deneyim · Sürücü belgesi: {{ 'var' if seeker.surucu_belgesi else 'yok' }}{% if seeker.askerlik %} · Askerlik: {{ seeker.askerlik }}{% endif %}.
@@ -36,13 +83,23 @@
   </ul>
 </div>
 {% endif %}
+{% if eksik_ozet %}
+<div class="kart oneri-kutu">
+  <h2>⚠ Profilini güçlendir</h2>
+  <p>Sana en uygun ilanlarda istenen ama girdiğin bilgilerde olmayanlar. Sende varsa formda işaretleyip tekrar ara;
+    CV'nde yazmıyorsa CV'ne de ekle.</p>
+  <ul>{% for e, n in eksik_ozet %}<li>{{ e }} <small class="soluk">· {{ n }} ilanda</small></li>{% endfor %}</ul>
+</div>
+{% endif %}
 {% endif %}
 
 {% for r in sonuclar %}
 {% set ilan = r.ilan %}
 {% set renk = 'yuksek' if r.skor >= 70 else ('orta' if r.skor >= 40 else 'dusuk') %}
 <article class="kart sonuc">
-  <div class="skor {{ renk }}"><span>{{ r.skor }}</span><small>/100</small></div>
+  <div class="skor {{ renk }}"><span>{{ r.skor }}</span><small>/100</small>
+    {% set ex = onceki.get(ilan.id) if onceki else none %}
+    {% if ex is not none and r.skor != ex %}<em class="fark {{ 'arti' if r.skor > ex else 'eksi' }}">{{ '+' if r.skor > ex }}{{ r.skor - ex }}</em>{% endif %}</div>
   <div class="sonuc-ic">
     {% include "_ilan_ozet.html" %}
     <div class="cubuk"><div class="dolu {{ renk }}" style="width: {{ r.skor }}%"></div></div>

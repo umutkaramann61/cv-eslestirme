@@ -13,6 +13,10 @@ Sitenin iki bölümü var:
   anahtar kelimelerden uzmanlık alanlarını, robot markasını, mezuniyeti, il/ilçeyi, ehliyet ve askerlik
   bilgisini, iş tarihlerinden de toplam deneyimi çıkarır ve ilanları puanlar (CV kaydedilmez).
   Taranmış (resim) PDF'lerden yazı okunamaz; o durumda Word dosyası veya form kullanılmalı.
+- **CV'ni güçlendir:** Sonuç sayfasında, en uygun ilanlarda istenip CV'de bulunmayan uzmanlık, beceri
+  (pnömatik, Profinet, kumpas…), ehliyet, askerlik ve mezuniyet bilgileri listelenir. Kullanıcı sahip olduklarını
+  işaretler; site bunları CV'nin sonuna "Ek Beceriler ve Bilgiler" bölümü olarak ekler, puanları yeniden hesaplar
+  ve güncel CV'yi Word dosyası olarak indirtir. CV sunucuda saklanmaz. Beceri listesi `anahtar.py` dosyasındadır.
 - **Puanlama:** Uzmanlık 45 · Deneyim süresi 20 · Mezuniyet 15 · Sürücü belgesi 10 · Aynı ilçe 10.
 - **Seçim listeleri** (iller, ilçeler, sektörler, mezuniyet ve uzmanlık alanları) `secenekler.py`
   dosyasındadır; değiştirmek için o dosyayı düzenlemek yeterlidir.

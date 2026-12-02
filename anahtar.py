@@ -16,21 +16,72 @@ def kelime_var(metin, kelime):
 
 
 # Uzmanlık alanı -> metinde aranacak kelimeler (küçük harfle)
+# Kaynak: kariyer.net / eleman.net otomasyon, bakım, CNC ve kalite ilanlarında sık geçen ifadeler
 UZMANLIK_KELIMELERI = {
-    "PLC Programlama": ["plc", "tia portal", "step 7", "step7", "s7-1200", "s7-1500", "s7-300", "siemens", "codesys", "omron", "mitsubishi plc"],
-    "HMI Programlama": ["hmi", "operatör paneli", "wincc", "dokunmatik panel"],
-    "SCADA Programlama": ["scada"],
-    "Mekanik Tasarım": ["mekanik tasarım", "solidworks", "autocad", "catia", "inventor", "teknik resim", "3d modelleme"],
-    "Robot Programlama": ["robot", "kuka", "fanuc", "abb", "yaskawa"],
-    "Gömülü Sistem PCB Tasarım": ["gömülü", "pcb", "embedded", "mikrodenetleyici", "arduino", "stm32", "altium", "proteus"],
-    "Pano Tasarımı": ["pano tasarım", "eplan"],
-    "Proje Mühendisliği": ["proje mühendis"],
-    "Satış Mühendisliği": ["satış mühendis"],
-    "Bakım Mühendisliği": ["bakım", "arıza", "maintenance"],
-    "Pano Montajı": ["pano montaj", "kablaj", "pano kablo"],
-    "Kalite Birimi": ["kalite kontrol", "kalite güvence", "kalite birim", "kalite departman", "cmm", "iso 9001", "ölçüm teknisyen"],
-    "Talaşlı İmalat (CNC)": ["cnc", "talaşlı", "torna", "freze", "işleme merkezi"],
-    "Makina Montaj": ["makine montaj", "makina montaj", "mekanik montaj"],
+    "PLC Programlama": ["plc", "tia portal", "step 7", "step7", "s7-1200", "s7-1500", "s7-300", "s7-400", "siemens",
+                        "codesys", "omron", "mitsubishi", "allen bradley", "allen-bradley", "rockwell", "rslogix",
+                        "studio 5000", "beckhoff", "twincat", "schneider", "delta plc", "gx works", "ladder"],
+    "HMI Programlama": ["hmi", "operatör paneli", "wincc", "dokunmatik panel", "weintek", "proface", "kinco", "factorytalk view"],
+    "SCADA Programlama": ["scada", "ignition", "citect", "wonderware", "zenon", "intouch"],
+    "Mekanik Tasarım": ["mekanik tasarım", "solidworks", "autocad", "catia", "inventor", "creo", "siemens nx",
+                        "fusion 360", "3d modelleme", "3 boyutlu tasarım"],
+    "Robot Programlama": ["robot", "kuka", "fanuc", "abb", "yaskawa", "universal robots", "staubli", "kawasaki", "comau"],
+    "Gömülü Sistem PCB Tasarım": ["gömülü", "pcb", "embedded", "mikrodenetleyici", "arduino", "stm32", "esp32",
+                                  "altium", "proteus", "kicad", "pic programlama"],
+    "Pano Tasarımı": ["pano tasarım", "eplan", "autocad electrical", "see electrical", "elektrik proje çizim"],
+    "Proje Mühendisliği": ["proje mühendis", "proje yönetim", "devreye alma"],
+    "Satış Mühendisliği": ["satış mühendis", "teknik satış"],
+    "Bakım Mühendisliği": ["bakım", "arıza", "maintenance", "kestirimci", "önleyici bakım", "periyodik bakım", "tpm"],
+    "Pano Montajı": ["pano montaj", "kablaj", "pano kablo", "pano imalat"],
+    "Kalite Birimi": ["kalite kontrol", "kalite güvence", "kalite birim", "kalite departman", "cmm", "iso 9001",
+                      "ölçüm teknisyen", "spc", "fmea", "8d", "kalibrasyon"],
+    "Talaşlı İmalat (CNC)": ["cnc", "talaşlı", "torna", "freze", "işleme merkezi", "g kodu", "g-kod", "mastercam",
+                             "heidenhain", "sinumerik", "fanuc kontrol"],
+    "Makina Montaj": ["makine montaj", "makina montaj", "mekanik montaj", "montaj resmi"],
+}
+
+# Uzmanlık alanından bağımsız, ilanlarda sık istenen teknik beceriler
+BECERILER = {
+    "Pnömatik": ["pnömatik", "festo", "elektropnömatik"],
+    "Hidrolik": ["hidrolik"],
+    "Sensörler": ["sensör", "endüktif", "kapasitif", "fotosel", "enkoder", "encoder"],
+    "Servo / sürücü / inverter": ["servo", "inverter", "frekans konvertör", "hız kontrol cihaz", "motor sürücü"],
+    "Endüstriyel haberleşme (Profinet, Profibus, Modbus)": ["profinet", "profibus", "modbus", "ethercat",
+                                                            "ethernet/ip", "opc ua", "canbus", "can bus"],
+    "Elektrik projesi okuma": ["elektrik proje", "proje okuma", "şema okuma", "devre şeması"],
+    "Elektrik tesisatı / kumanda devreleri": ["elektrik tesisat", "kumanda devre", "motor bağlantı", "kablolama"],
+    "Teknik resim okuma": ["teknik resim", "resim okuma"],
+    "Hassas ölçü aletleri (kumpas, mikrometre)": ["kumpas", "mikrometre", "komparatör", "ölçü alet", "mihengir"],
+    "Elektrik ölçü aletleri (multimetre, osiloskop)": ["multimetre", "osiloskop", "pens ampermetre", "megger"],
+    "AutoCAD": ["autocad"],
+    "SolidWorks": ["solidworks"],
+    "EPLAN": ["eplan"],
+    "Python": ["python"],
+    "C / C++": ["c++", "c programlama", "c dili"],
+    "Lehimleme": ["lehim"],
+    "Kaynak (gazaltı / argon)": ["gazaltı", "argon kaynağı", "tig kaynağı", "mig kaynağı", "kaynakçı", "elektrik ark kaynağı"],
+    "İş sağlığı ve güvenliği (İSG)": ["iş güvenliği", "isg", "iş sağlığı"],
+    "Teknik İngilizce": ["ingilizce", "english"],
+    "MS Office / Excel": ["excel", "ms office", "microsoft office"],
+    "Forklift ehliyeti": ["forklift"],
+}
+
+# CV'ye eklenecek önerilen ifadeler (kullanıcı onaylar ve düzenleyebilir)
+UZMANLIK_IFADE = {
+    "PLC Programlama": "PLC programlama (Siemens S7-1200/1500, TIA Portal)",
+    "HMI Programlama": "HMI / operatör paneli programlama (WinCC)",
+    "SCADA Programlama": "SCADA sistemleri",
+    "Mekanik Tasarım": "Mekanik tasarım (SolidWorks / AutoCAD)",
+    "Robot Programlama": "Endüstriyel robot programlama",
+    "Gömülü Sistem PCB Tasarım": "Gömülü sistemler ve PCB tasarımı (Arduino / STM32)",
+    "Pano Tasarımı": "Elektrik pano tasarımı (EPLAN)",
+    "Proje Mühendisliği": "Proje yürütme ve devreye alma",
+    "Satış Mühendisliği": "Teknik satış",
+    "Bakım Mühendisliği": "Makine bakım-onarım ve arıza tespiti",
+    "Pano Montajı": "Elektrik pano montajı ve kablaj",
+    "Kalite Birimi": "Kalite kontrol ve ölçüm",
+    "Talaşlı İmalat (CNC)": "CNC torna / freze operatörlüğü",
+    "Makina Montaj": "Makine montajı ve montaj resmi okuma",
 }
 
 # Mezuniyet seçeneği -> metinde aranacak kelimeler
@@ -73,3 +124,7 @@ def uzmanlik_bul(m):
 
 def ehliyet_var(m):
     return "ehliyet" in m or "sürücü belgesi" in m or bool(re.search(r"\bb\s*sınıfı", m))
+
+
+def beceri_bul(m):
+    return [b for b, kel in BECERILER.items() if any(kelime_var(m, k) for k in kel)]

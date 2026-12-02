@@ -1,4 +1,6 @@
 """İş arayan – İşletme eşleştirme sitesi (Flask)."""
+import base64
+import binascii
 import hmac
 import json
 import os
@@ -20,7 +22,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # CV güncellemede CV formla geri gelir
+CV_MAX_BAYT = 5 * 1024 * 1024
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 # Site başka bir sitenin içine (iframe) gömüldüğünde de çerezlerin çalışması için
@@ -144,7 +147,13 @@ def is_ara():
         return render_template("is_ara.html", form=request.form)
     sonuclar = matcher.match(seeker, db.list_jobs())
     # Gizlilik: iş arayan bilgileri kaydedilmez, yalnızca bu istekte işlenir.
-    return render_template("sonuc.html", sonuclar=sonuclar, seeker=seeker)
+    sayac = {}
+    for r in [x for x in sonuclar if x["skor"] < 100][:5]:
+        for e in r["eksik"]:
+            anah = e.split(" (")[0] if e.startswith("Deneyim") else e
+            sayac[anah] = sayac.get(anah, 0) + 1
+    eksik_ozet = sorted(sayac.items(), key=lambda x: -x[1])[:10]
+    return render_template("sonuc.html", sonuclar=sonuclar, seeker=seeker, eksik_ozet=eksik_ozet)
 
 
 @app.route("/cv-eslestir", methods=["POST"])
@@ -155,7 +164,11 @@ def cv_eslestir():
         flash("Lütfen bir CV dosyası seçin.", "hata")
         return redirect(url_for("is_ara"))
     try:
-        metin = cv.metin_cikar(f.filename, f.read())
+        veri = f.read()
+        if len(veri) > CV_MAX_BAYT:
+            flash("Dosya çok büyük (en fazla 5 MB).", "hata")
+            return redirect(url_for("is_ara"))
+        metin = cv.metin_cikar(f.filename, veri)
     except ValueError as e:
         flash(str(e), "hata")
         return redirect(url_for("is_ara"))
@@ -173,8 +186,57 @@ def cv_eslestir():
     il_filtre = request.form.get("il", "").strip()
     sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
     # Gizlilik: CV kaydedilmez, yalnızca bu istekte işlenir.
-    return render_template("sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi,
-                           il_filtre=il_filtre, dosya_adi=f.filename)
+    return _cv_sonuc(bilgi, sonuclar, veri, f.filename, il_filtre)
+
+
+def _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre, guncel=None, onceki=None, eklenen=0):
+    """CV sonuç sayfası. CV sunucuda saklanmaz; güncelleme için sayfadaki gizli alanda kullanıcıya geri gönderilir."""
+    return render_template(
+        "sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi, il_filtre=il_filtre, dosya_adi=dosya_adi,
+        oneriler=cv.oneriler(bilgi, sonuclar), tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
+        cv_b64=base64.b64encode(veri).decode("ascii"), guncel=guncel, onceki=onceki or {}, eklenen=eklenen,
+        onceki_json=json.dumps({str(r["ilan"]["id"]): r["skor"] for r in sonuclar}))
+
+
+@app.route("/cv-guncelle", methods=["POST"])
+def cv_guncelle():
+    check_csrf()
+    dosya_adi = request.form.get("dosya_adi", "cv.docx")[:120]
+    il_filtre = request.form.get("il", "").strip()
+    try:
+        veri = base64.b64decode(request.form.get("cv_b64", ""), validate=True)
+    except (ValueError, binascii.Error):
+        veri = b""
+    if not veri or len(veri) > CV_MAX_BAYT:
+        flash("CV bilgisi bulunamadı, lütfen CV'nizi yeniden yükleyin.", "hata")
+        return redirect(url_for("is_ara"))
+    ekler = []
+    for no in request.form.getlist("ek"):
+        metin = request.form.get(f"ek_metin_{no}", "").strip()[:200]
+        tip = request.form.get(f"ek_tip_{no}", "")
+        if not metin:
+            continue
+        ekler.append(f"Askerlik durumu: {metin}" if tip == "Askerlik" else metin)
+    if not ekler:
+        flash("CV'ye eklemek için en az bir maddeyi işaretleyin.", "hata")
+    try:
+        onceki = {int(k): v for k, v in json.loads(request.form.get("onceki", "{}")).items()}
+    except (ValueError, AttributeError):
+        onceki = {}
+    try:
+        if ekler:
+            veri, metin = cv.guncelle(veri, dosya_adi, ekler)
+            dosya_adi = re.sub(r"\.(pdf|txt|docx)$", "", dosya_adi, flags=re.I) + "_guncel.docx"
+        else:
+            metin = cv.metin_cikar(dosya_adi, veri)
+    except Exception:
+        flash("CV güncellenemedi. Lütfen Word (.docx) dosyası yükleyerek tekrar deneyin.", "hata")
+        return redirect(url_for("is_ara"))
+    bilgi = cv.bilgi_cikar(metin)
+    sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
+    return _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre,
+                     guncel=base64.b64encode(veri).decode("ascii") if ekler else None,
+                     onceki=onceki if ekler else None, eklenen=len(ekler))
 
 
 @app.errorhandler(413)

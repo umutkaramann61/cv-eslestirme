@@ -2,7 +2,8 @@
 
 Puan (100 üzerinden):
   Uzmanlık alanları ........ 45  (ilanın aradığı alanlar CV'de geçiyor mu; robot markası dahil)
-  Ortak anahtar kelimeler .. 15  (ilan başlığı/detayındaki önemli kelimeler CV'de geçiyor mu)
+  Beceriler ................ 15  (ilan metnindeki beceriler — pnömatik, Profinet, kumpas… — CV'de var mı;
+                                 ilanda tanınan beceri yoksa ortak anahtar kelimelere bakılır)
   Deneyim süresi ........... 10  (CV'deki iş tarihleri / "X yıl deneyim" ifadesi)
   Mezuniyet alanı .......... 15
   Şartlar .................. 10  (sürücü belgesi, askerlik)
@@ -82,10 +83,11 @@ def bilgi_cikar(cv_metni):
     m = anahtar.kucuk(cv_metni)
     il, ilce = anahtar.il_ilce_bul(m)
     alanlar, markalar = anahtar.uzmanlik_bul(m)
+    beceriler = anahtar.beceri_bul(m)
     mezuniyetler = [x for x, kel in anahtar.MEZUNIYET_KELIMELERI.items() if any(k in m for k in kel)]
     ay = _deneyim_ay(m)
     return {
-        "metin": m, "il": il, "ilce": ilce, "uzmanliklar": alanlar, "robot_markalari": markalar,
+        "metin": m, "il": il, "ilce": ilce, "uzmanliklar": alanlar, "robot_markalari": markalar, "beceriler": beceriler,
         "mezuniyetler": mezuniyetler, "surucu_belgesi": anahtar.ehliyet_var(m), "askerlik": _askerlik(m),
         "deneyim_ay": ay, "deneyim_metni": _yil_metni(ay) if ay else "",
     }
@@ -128,6 +130,11 @@ def _kelime_puani(job, cv_kucuk):
     return 15 * min(1.0, len(ortak) / hedef), ortak
 
 
+def ilan_becerileri(job):
+    """İlan başlığı ve metninde geçen beceriler (uzmanlık alanlarından ayrı)."""
+    return anahtar.beceri_bul(anahtar.kucuk(" ".join([job.get("baslik", ""), job.get("ilan_detayi", "")])))
+
+
 # ---------------------------------------------------------------- puanlama
 def puanla(bilgi, job):
     eslesen, eksik = [], []
@@ -156,9 +163,16 @@ def puanla(bilgi, job):
     else:
         uzmanlik = 45
 
-    kelime, ortak = _kelime_puani(job, bilgi["metin"])
-    if ortak:
-        eslesen.append("Ortak kelimeler: " + ", ".join(ortak[:5]))
+    isteneb = ilan_becerileri(job)
+    if isteneb:
+        var = [b for b in isteneb if b in bilgi["beceriler"]]
+        kelime = 15 * len(var) / len(isteneb)
+        eslesen += var
+        eksik += [b for b in isteneb if b not in var]
+    else:
+        kelime, ortak = _kelime_puani(job, bilgi["metin"])
+        if ortak:
+            eslesen.append("Ortak kelimeler: " + ", ".join(ortak[:5]))
 
     min_yil = int(job.get("min_deneyim") or 0)
     if min_yil <= 0:
@@ -212,3 +226,84 @@ def eslestir(bilgi, jobs, il_filtre=""):
     sonuc = [puanla(bilgi, j) for j in jobs if not (il_filtre and j.get("il") and j["il"] != il_filtre)]
     sonuc.sort(key=lambda r: r["skor"], reverse=True)
     return sonuc
+
+
+# ---------------------------------------------------------------- CV'yi güçlendirme önerileri
+def oneriler(bilgi, sonuclar, en_cok=5):
+    """En uygun ilanlarda istenip CV'de bulunmayanlardan, kullanıcının onaylayabileceği öneriler üret."""
+    ust = [r for r in sonuclar if r["skor"] < 100][:en_cok]
+    toplanan = {}  # anahtar -> öneri
+
+    def ekle(anah, tip, baslik, ifade, ilan, secenekler=None):
+        o = toplanan.setdefault(anah, {"anahtar": anah, "tip": tip, "baslik": baslik, "ifade": ifade,
+                                       "secenekler": secenekler, "ilanlar": []})
+        if ilan["baslik"] not in o["ilanlar"]:
+            o["ilanlar"].append(ilan["baslik"])
+
+    for r in ust:
+        j = r["ilan"]
+        for alan in j.get("uzmanliklar") or []:
+            if alan not in bilgi["uzmanliklar"]:
+                ekle("u:" + alan, "Uzmanlık", alan, anahtar.UZMANLIK_IFADE.get(alan, alan), j)
+        if "Robot Programlama" in (j.get("uzmanliklar") or []) and j.get("robot_markalari"):
+            if not set(j["robot_markalari"]) & set(bilgi["robot_markalari"]):
+                for mk in j["robot_markalari"]:
+                    ekle("m:" + mk, "Robot markası", f"{mk} robot deneyimi", f"Robot programlama: {mk}", j)
+        for b in ilan_becerileri(j):
+            if b not in bilgi["beceriler"]:
+                ekle("b:" + b, "Beceri", b, b, j)
+        if j.get("surucu_belgesi") and not bilgi["surucu_belgesi"]:
+            ekle("ehliyet", "Belge", "Sürücü belgesi", "Sürücü belgesi: B sınıfı", j)
+        if j.get("askerlik_sarti") and bilgi["askerlik"] not in S.ASKERLIK_UYGUN:
+            ekle("askerlik", "Askerlik", "Askerlik durumu", "Yapıldı", j, secenekler=S.ASKERLIK_DURUMLARI)
+        mez = j.get("mezuniyet_alanlari") or []
+        if mez and not set(mez) & set(bilgi["mezuniyetler"]):
+            for x in mez:
+                ekle("mez:" + x, "Mezuniyet", x, f"Mezuniyet: {x}", j)
+    liste = sorted(toplanan.values(), key=lambda o: -len(o["ilanlar"]))
+    for i, o in enumerate(liste):
+        o["no"] = i
+    return liste[:15]
+
+
+def tavsiyeler(bilgi, sonuclar, en_cok=5):
+    """İşaretlenerek eklenemeyen, CV'nin yazımıyla ilgili tavsiyeler."""
+    t = []
+    ust = sonuclar[:en_cok]
+    if not bilgi["deneyim_ay"] and any(int(r["ilan"].get("min_deneyim") or 0) > 0 for r in ust):
+        t.append("İş deneyimlerini tarihleriyle yaz (ör. \"03/2021 – 06/2023  Firma adı — görevin\"). "
+                 "Tarih olmadan deneyim süren hesaplanamıyor.")
+    if not bilgi["il"]:
+        t.append("CV'nin başına yaşadığın il ve ilçeyi yaz (ör. \"Üsküdar / İstanbul\"). İşverenler yakın adayları tercih ediyor.")
+    if not bilgi["mezuniyetler"]:
+        t.append("Okulunu ve bölümünü açıkça yaz (ör. \"Endüstriyel Otomasyon Teknolojileri Alanı\").")
+    return t
+
+
+# ---------------------------------------------------------------- CV'yi güncelleme
+BASLIK = "Ek Beceriler ve Bilgiler"
+
+
+def guncelle(veri, dosya_adi, ekler):
+    """Onaylanan maddeleri CV'nin sonuna ekleyip Word (.docx) olarak döndürür. Dönüş: (docx_bayt, yeni_metin)."""
+    import docx
+    if (dosya_adi or "").lower().endswith(".docx"):
+        d = docx.Document(io.BytesIO(veri))
+    else:
+        d = docx.Document()
+        for satir in metin_cikar(dosya_adi, veri).splitlines():
+            d.add_paragraph(satir)
+    try:
+        d.add_heading(BASLIK, level=2)
+    except KeyError:
+        p = d.add_paragraph()
+        p.add_run(BASLIK).bold = True
+    for e in ekler:
+        try:
+            d.add_paragraph(e, style="List Bullet")
+        except KeyError:
+            d.add_paragraph("• " + e)
+    cikti = io.BytesIO()
+    d.save(cikti)
+    yeni = cikti.getvalue()
+    return yeni, metin_cikar("cv.docx", yeni)
