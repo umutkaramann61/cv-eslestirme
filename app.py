@@ -221,7 +221,8 @@ def cv_guncelle():
                 flash("İş deneyimi işaretlendi ama yazılmadı: tarihleriyle bir satır yazın "
                       "(ör. 03/2021 – 06/2023  Firma — görev).", "hata")
             continue
-        ekler.append(f"Askerlik durumu: {metin}" if tip == "Askerlik" else metin)
+        on_ek = {"Askerlik": "Askerlik durumu: ", "Mezuniyet": "Mezuniyet: "}.get(tip, "")
+        ekler.append(on_ek + metin if on_ek and not metin.startswith(on_ek) else metin)
     if not ekler:
         flash("CV'ye eklemek için en az bir maddeyi işaretleyin.", "hata")
     try:

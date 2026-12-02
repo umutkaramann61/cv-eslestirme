@@ -255,7 +255,7 @@ def _oneri_bilgisi(anah):
     if tur == "b":
         return "Beceri", deger, deger, None, ""
     if tur == "mez":
-        return "Mezuniyet", deger, f"Mezuniyet: {deger}", None, ""
+        return "Mezuniyet", "Mezuniyet alanı", deger, None, ""
     if anah == "ehliyet":
         return "Belge", "Sürücü belgesi", "Sürücü belgesi: B sınıfı", None, ""
     if anah == "askerlik":
@@ -268,11 +268,14 @@ def _oneri_bilgisi(anah):
 def oneriler(bilgi, sonuclar):
     """İlanların 'Eksik' listelerindeki HER madde + CV'lerde genelde bulunan bilgiler (askerlik, ehliyet).
     Dönüş: (öneri listesi, anahtar -> öneri no)."""
-    toplanan = {}
+    toplanan, mez_sayi = {}, {}
     for r in sonuclar:
         for _metin, anah in r.get("eksik_k", []):
             if not anah:
                 continue
+            if anah.startswith("mez:"):  # tüm mezuniyet seçenekleri tek öneride, açılır listeyle
+                mez_sayi[anah[4:]] = mez_sayi.get(anah[4:], 0) + 1
+                anah = "mez"
             o = toplanan.setdefault(anah, {"anahtar": anah, "ilanlar": [], "genel": False})
             if r["ilan"]["baslik"] not in o["ilanlar"]:
                 o["ilanlar"].append(r["ilan"]["baslik"])
@@ -285,10 +288,17 @@ def oneriler(bilgi, sonuclar):
     liste = sorted(toplanan.values(), key=lambda o: (bool(o["ilanlar"]), -len(o["ilanlar"]), o["anahtar"]))
     for i, o in enumerate(liste):
         o["no"] = i
-        o["tip"], o["baslik"], o["ifade"], o["secenekler"], o["yer_tutucu"] = _oneri_bilgisi(o["anahtar"])
+        if o["anahtar"] == "mez":
+            secenek = sorted(mez_sayi, key=lambda x: -mez_sayi[x])
+            o.update(tip="Mezuniyet", baslik="Mezuniyet alanı", ifade=secenek[0], secenekler=secenek, yer_tutucu="")
+        else:
+            o["tip"], o["baslik"], o["ifade"], o["secenekler"], o["yer_tutucu"] = _oneri_bilgisi(o["anahtar"])
         if not o["ilanlar"]:
             o["genel"] = True
-    return liste, {o["anahtar"]: o["no"] for o in liste}
+    numara = {o["anahtar"]: o["no"] for o in liste}
+    if "mez" in numara:
+        numara.update({"mez:" + x: numara["mez"] for x in mez_sayi})
+    return liste, numara
 
 
 def tavsiyeler(bilgi, sonuclar, en_cok=5):

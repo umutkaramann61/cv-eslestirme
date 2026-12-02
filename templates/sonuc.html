@@ -112,7 +112,8 @@
         {% if oneri_no %}
           {% for metin, anah in r.eksik_k %}
             {% if anah in oneri_no %}<label class="cip yok cip-ekle" title="Sende varsa işaretle, CV'ne eklensin">
-              <input type="checkbox" form="oneri-form" class="ek-sec" data-no="{{ oneri_no[anah] }}"> {{ metin }} <small>+ CV'me ekle</small></label>
+              <input type="checkbox" form="oneri-form" class="ek-sec" data-no="{{ oneri_no[anah] }}"
+                {% if anah.startswith('mez:') %}data-secim="{{ anah[4:] }}"{% endif %}> {{ metin }} <small>+ CV'me ekle</small></label>
             {% else %}<span class="cip yok">{{ metin }}</span>{% endif %}
           {% endfor %}
         {% else %}{% for s in r.eksik %}<span class="cip yok">{{ s }}</span>{% endfor %}{% endif %}
@@ -146,6 +147,8 @@
       var kutu = document.querySelector('#oneri-form .ek-sec[data-no="' + k.dataset.no + '"]');
       if (kutu && k.checked && k !== kutu) {
         var satir = kutu.closest('.oneri'), metin = satir.querySelector('input[name^="ek_metin_"]');
+        var secim = satir.querySelector('select[name^="ek_metin_"]');
+        if (secim && k.dataset.secim) { secim.value = k.dataset.secim; }  // kartta hangi mezuniyet işaretlendiyse onu seç
         satir.classList.add('vurgula'); setTimeout(function(){ satir.classList.remove('vurgula'); }, 1500);
         if (metin && !metin.value.trim()) { metin.scrollIntoView({block: 'center'}); metin.focus(); }  // ör. deneyim satırı yazılmalı
       }
