@@ -281,29 +281,9 @@ def tavsiyeler(bilgi, sonuclar, en_cok=5):
 
 
 # ---------------------------------------------------------------- CV'yi güncelleme
-BASLIK = "Ek Beceriler ve Bilgiler"
-
-
 def guncelle(veri, dosya_adi, ekler):
-    """Onaylanan maddeleri CV'nin sonuna ekleyip Word (.docx) olarak döndürür. Dönüş: (docx_bayt, yeni_metin)."""
-    import docx
-    if (dosya_adi or "").lower().endswith(".docx"):
-        d = docx.Document(io.BytesIO(veri))
-    else:
-        d = docx.Document()
-        for satir in metin_cikar(dosya_adi, veri).splitlines():
-            d.add_paragraph(satir)
-    try:
-        d.add_heading(BASLIK, level=2)
-    except KeyError:
-        p = d.add_paragraph()
-        p.add_run(BASLIK).bold = True
-    for e in ekler:
-        try:
-            d.add_paragraph(e, style="List Bullet")
-        except KeyError:
-            d.add_paragraph("• " + e)
-    cikti = io.BytesIO()
-    d.save(cikti)
-    yeni = cikti.getvalue()
-    return yeni, metin_cikar("cv.docx", yeni)
+    """Onaylanan maddeleri kullanıcının kendi CV dosyasına (aynı biçimde) ekler.
+    Dönüş: (yeni_dosya, yeni_metin, uzantı, mime)."""
+    import cv_duzenle
+    yeni, uzanti, mime = cv_duzenle.ekle(veri, dosya_adi, ekler)
+    return yeni, metin_cikar("cv" + uzanti, yeni), uzanti, mime

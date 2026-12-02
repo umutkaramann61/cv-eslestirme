@@ -189,12 +189,13 @@ def cv_eslestir():
     return _cv_sonuc(bilgi, sonuclar, veri, f.filename, il_filtre)
 
 
-def _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre, guncel=None, onceki=None, eklenen=0):
+def _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre, guncel=None, onceki=None, eklenen=0, guncel_mime=None):
     """CV sonuç sayfası. CV sunucuda saklanmaz; güncelleme için sayfadaki gizli alanda kullanıcıya geri gönderilir."""
     return render_template(
         "sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi, il_filtre=il_filtre, dosya_adi=dosya_adi,
         oneriler=cv.oneriler(bilgi, sonuclar), tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
         cv_b64=base64.b64encode(veri).decode("ascii"), guncel=guncel, onceki=onceki or {}, eklenen=eklenen,
+        guncel_mime=guncel_mime,
         onceki_json=json.dumps({str(r["ilan"]["id"]): r["skor"] for r in sonuclar}))
 
 
@@ -224,9 +225,11 @@ def cv_guncelle():
     except (ValueError, AttributeError):
         onceki = {}
     try:
+        mime = None
         if ekler:
-            veri, metin = cv.guncelle(veri, dosya_adi, ekler)
-            dosya_adi = re.sub(r"\.(pdf|txt|docx)$", "", dosya_adi, flags=re.I) + "_guncel.docx"
+            veri, metin, uzanti, mime = cv.guncelle(veri, dosya_adi, ekler)
+            kok = re.sub(r"(_guncel)?\.(pdf|txt|docx)$", "", dosya_adi, flags=re.I)
+            dosya_adi = kok + "_guncel" + uzanti
         else:
             metin = cv.metin_cikar(dosya_adi, veri)
     except Exception:
@@ -235,7 +238,7 @@ def cv_guncelle():
     bilgi = cv.bilgi_cikar(metin)
     sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
     return _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre,
-                     guncel=base64.b64encode(veri).decode("ascii") if ekler else None,
+                     guncel=base64.b64encode(veri).decode("ascii") if ekler else None, guncel_mime=mime,
                      onceki=onceki if ekler else None, eklenen=len(ekler))
 
 

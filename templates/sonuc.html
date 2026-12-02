@@ -23,10 +23,11 @@
 {% if guncel %}
 <div class="kart basari-kutu">
   <h2>✓ CV'ne {{ eklenen }} madde eklendi</h2>
-  <p>Eklediklerin CV'nin sonunda <b>"Ek Beceriler ve Bilgiler"</b> başlığı altında. Puanlar güncel CV'ne göre yeniden hesaplandı.</p>
-  <a class="btn" download="{{ dosya_adi }}"
-     href="data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,{{ guncel }}">⬇ Güncel CV'mi indir (Word)</a>
-  <p class="soluk">İndirdikten sonra Word'de açıp düzenini kontrol etmeni öneririz. PDF'ten çevrilen CV'lerde yazı biçimi sadeleşir.</p>
+  <p>Eklediklerin <b>kendi CV dosyana</b>, CV'nin kendi yazı tipi ve düzeniyle eklendi
+    {%- if dosya_adi.endswith('.docx') %} (varsa "Beceriler / Yetkinlikler" bölümüne, yoksa yeni bir bölüm olarak){% elif dosya_adi.endswith('.pdf') %} (son sayfadaki boşluğa ya da bir ek sayfaya; diğer sayfalar aynen korundu){% endif %}.
+    Puanlar güncel CV'ne göre yeniden hesaplandı.</p>
+  <a class="btn" download="{{ dosya_adi }}" href="data:{{ guncel_mime }};base64,{{ guncel }}">⬇ Güncel CV'mi indir
+    ({{ 'Word' if dosya_adi.endswith('.docx') else ('PDF' if dosya_adi.endswith('.pdf') else 'metin') }})</a>
 </div>
 {% endif %}
 
