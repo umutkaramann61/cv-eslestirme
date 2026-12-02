@@ -31,7 +31,14 @@ def metin_cikar(dosya_adi, veri):
         parcalar = [p.text for p in d.paragraphs]
         for tablo in d.tables:
             for satir in tablo.rows:
-                parcalar.append(" ".join(h.text for h in satir.cells))
+                for h in satir.cells:  # hücre içindeki satırları ayrı tut (tek başına "B" gibi satırlar için)
+                    parcalar.extend(p.text for p in h.paragraphs)
+        # Resim ve simgelerin açıklamaları (Word simgelerinde ör. "Car with solid fill")
+        for etiket in d.element.body.iter():
+            if str(etiket.tag).endswith("}docPr"):
+                aciklama = " ".join(x for x in (etiket.get("descr"), etiket.get("title"), etiket.get("name")) if x)
+                if aciklama:
+                    parcalar.append(f"[görsel: {aciklama}]")
         return "\n".join(parcalar)
     if ad.endswith(".txt"):
         for kod in ("utf-8", "cp1254", "latin-1"):
@@ -88,7 +95,7 @@ def bilgi_cikar(cv_metni):
     ay = _deneyim_ay(m)
     return {
         "metin": m, "il": il, "ilce": ilce, "uzmanliklar": alanlar, "robot_markalari": markalar, "beceriler": beceriler,
-        "mezuniyetler": mezuniyetler, "surucu_belgesi": anahtar.ehliyet_var(m), "askerlik": _askerlik(m),
+        "mezuniyetler": mezuniyetler, "surucu_belgesi": anahtar.ehliyet_var(m), "ehliyet_sinifi": anahtar.ehliyet_bul(m) or "", "askerlik": _askerlik(m),
         "deneyim_ay": ay, "deneyim_metni": _yil_metni(ay) if ay else "",
     }
 

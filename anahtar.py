@@ -122,8 +122,62 @@ def uzmanlik_bul(m):
     return alanlar, markalar
 
 
+# Türkiye'deki sürücü belgesi sınıfları (uzundan kısaya: önce "be", sonra "b" eşleşsin)
+_SINIF = r"(?:c1e|d1e|a1|a2|b1|be|c1|ce|d1|de|m|a|b|c|d|f|g)"
+_AYRAC = r"\s*(?:,|/|-|–|\+|&|ve|and)\s*"
+_SINIF_LISTESI = _SINIF + r"(?:" + _AYRAC + _SINIF + r")*"
+_SB = r"(?![a-zçğıöşü0-9])"  # kelime sonu
+EHLIYET_KELIMELERI = ("ehliyet", "sürücü belgesi", "sürücü lisansı", "sürücü lisans", "driving licence",
+                      "driving license", "driver licence", "driver license", "driver's license", "driver's licence",
+                      "drivers license", "drivers licence", "driving permit", "führerschein")
+ARABA_RESMI = ("car", "araba", "otomobil", "vehicle", "araç", "automobile", "sedan", "steering", "direksiyon",
+               "driving", "driver", "ehliyet", "sürücü", "taxi")
+
+
+def _sinif_temiz(x):
+    return re.sub(_AYRAC, ", ", x.strip()).upper()
+
+
+def ehliyet_bul(m):
+    """Metinden sürücü belgesi bilgisini bul.
+    Dönüş: None (bulunamadı) ya da sınıf metni ("B", "B, BE"); var ama sınıf yazmıyorsa ""."""
+    # 1) "Ehliyet: B", "Sürücü belgesi (B sınıfı)", "Driving licence – B"
+    kelime_var_mi = False
+    for k in EHLIYET_KELIMELERI:
+        i = m.find(k)
+        if i >= 0:
+            kelime_var_mi = True
+            sonra = m[i + len(k): i + len(k) + 40]
+            s = re.search(r"^[^\n]{0,15}?(?:sınıf[ıi]?|class|category|kategori)?\s*[:\-–(]?\s*(?<![a-zçğıöşü0-9])("
+                          + _SINIF_LISTESI + r")" + _SB, sonra)
+            if s:
+                return _sinif_temiz(s.group(1))
+            break
+    # 2) "B sınıfı (ehliyet)", "Class B", "Category B"
+    s = (re.search(r"(?<![a-zçğıöşü0-9-])(" + _SINIF_LISTESI + r")\s*sınıf", m)
+         or re.search(r"(?:class|category|kategori)\s*(" + _SINIF_LISTESI + r")" + _SB, m))
+    if s:
+        return _sinif_temiz(s.group(1))
+    if kelime_var_mi:
+        return ""
+    # 3) Resim/simge açıklamasında araba varsa (ör. Word simgesi "Car with solid fill"),
+    #    ya da bir satırda tek başına sınıf harfi duruyorsa ("B", "B, BE", "B (2018)")
+    satirlar = [x.strip(" \t•·-–:|") for x in m.splitlines()]
+    araba = any(x.startswith("[görsel:") and any(a in x for a in ARABA_RESMI) for x in satirlar)
+    for i, x in enumerate(satirlar):
+        t = re.fullmatch(r"(" + _SINIF_LISTESI + r")\s*(?:\(\d{4}\)|\d{4})?", x)
+        if not t:
+            continue
+        sinif = _sinif_temiz(t.group(1))
+        zayif = sinif in ("A", "M", "F", "G", "C", "D")  # tek başına not/kısaltma olabilir
+        komsu = " ".join(satirlar[max(0, i - 2): i + 3])
+        if araba or any(k in komsu for k in ("ehliyet", "sürücü", "licen", "araç")) or not zayif:
+            return sinif
+    return "" if araba else None
+
+
 def ehliyet_var(m):
-    return "ehliyet" in m or "sürücü belgesi" in m or bool(re.search(r"\bb\s*sınıfı", m))
+    return ehliyet_bul(m) is not None
 
 
 def beceri_bul(m):

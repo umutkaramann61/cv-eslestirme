@@ -14,7 +14,7 @@
     <li>Deneyim: {{ cv_bilgi.deneyim_metni or 'iş tarihleri bulunamadı' }}</li>
     <li>Mezuniyet: {{ cv_bilgi.mezuniyetler | join(', ') if cv_bilgi.mezuniyetler else 'bulunamadı' }}</li>
     <li>Konum: {{ cv_bilgi.il or 'bulunamadı' }}{% if cv_bilgi.ilce %} / {{ cv_bilgi.ilce }}{% endif %}
-      · Sürücü belgesi: {{ 'var' if cv_bilgi.surucu_belgesi else 'bulunamadı' }}
+      · Sürücü belgesi: {% if cv_bilgi.surucu_belgesi %}var{% if cv_bilgi.ehliyet_sinifi %} ({{ cv_bilgi.ehliyet_sinifi }} sınıfı){% endif %}{% else %}bulunamadı{% endif %}
       · Askerlik: {{ cv_bilgi.askerlik or 'belirtilmemiş' }}</li>
   </ul>
   <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('is_ara') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
