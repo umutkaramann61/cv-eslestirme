@@ -161,3 +161,14 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
 .fark { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: .72rem; font-weight: 700;
   padding: 1px 6px; border-radius: 99px; color: #fff; }
 .fark.arti { background: var(--yesil); } .fark.eksi { background: var(--kirmizi); }
+.cip-ekle { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.cip-ekle input { width: auto; margin: 0; }
+.cip-ekle small { opacity: .75; font-size: .72rem; border-left: 1px solid currentColor; padding-left: 5px; }
+.cip-ekle:has(input:checked) { background: var(--yesil-acik); color: var(--yesil); }
+.oneri.vurgula { outline: 2px solid var(--yesil); transition: outline .2s; }
+.oneri-kutu .gonder-cubugu { position: sticky; bottom: 0; }
+.ek-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; gap: 14px;
+  align-items: center; background: var(--kart); border: 1px solid var(--yesil); border-radius: 14px; padding: 10px 14px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.22); max-width: calc(100% - 32px); }
+.ek-bar[hidden] { display: none; }
+.ek-bar span { font-weight: 600; color: var(--yesil); white-space: nowrap; }

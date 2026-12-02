@@ -191,9 +191,10 @@ def cv_eslestir():
 
 def _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre, guncel=None, onceki=None, eklenen=0, guncel_mime=None):
     """CV sonuç sayfası. CV sunucuda saklanmaz; güncelleme için sayfadaki gizli alanda kullanıcıya geri gönderilir."""
+    oneri_listesi, oneri_no = cv.oneriler(bilgi, sonuclar)
     return render_template(
         "sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi, il_filtre=il_filtre, dosya_adi=dosya_adi,
-        oneriler=cv.oneriler(bilgi, sonuclar), tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
+        oneriler=oneri_listesi, oneri_no=oneri_no, tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
         cv_b64=base64.b64encode(veri).decode("ascii"), guncel=guncel, onceki=onceki or {}, eklenen=eklenen,
         guncel_mime=guncel_mime,
         onceki_json=json.dumps({str(r["ilan"]["id"]): r["skor"] for r in sonuclar}))
@@ -212,10 +213,13 @@ def cv_guncelle():
         flash("CV bilgisi bulunamadı, lütfen CV'nizi yeniden yükleyin.", "hata")
         return redirect(url_for("is_ara"))
     ekler = []
-    for no in request.form.getlist("ek"):
+    for no in dict.fromkeys(request.form.getlist("ek")):  # aynı madde kartta ve kutuda işaretlenmiş olabilir
         metin = request.form.get(f"ek_metin_{no}", "").strip()[:200]
         tip = request.form.get(f"ek_tip_{no}", "")
         if not metin:
+            if tip == "Deneyim":
+                flash("İş deneyimi işaretlendi ama yazılmadı: tarihleriyle bir satır yazın "
+                      "(ör. 03/2021 – 06/2023  Firma — görev).", "hata")
             continue
         ekler.append(f"Askerlik durumu: {metin}" if tip == "Askerlik" else metin)
     if not ekler:

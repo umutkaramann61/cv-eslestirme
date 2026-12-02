@@ -160,12 +160,13 @@ def puanla(bilgi, job):
                     else:
                         p += 0.5
                         eslesen.append(alan)
-                        eksik.append("Robot markası: " + " / ".join(job["robot_markalari"]))
+                        for mk in job["robot_markalari"]:
+                            eksik.append((f"Robot markası: {mk}", "m:" + mk))
                 else:
                     p += 1
                     eslesen.append(alan)
             else:
-                eksik.append(alan)
+                eksik.append((alan, "u:" + alan))
         uzmanlik = 45 * p / len(istenen)
     else:
         uzmanlik = 45
@@ -175,7 +176,7 @@ def puanla(bilgi, job):
         var = [b for b in isteneb if b in bilgi["beceriler"]]
         kelime = 15 * len(var) / len(isteneb)
         eslesen += var
-        eksik += [b for b in isteneb if b not in var]
+        eksik += [(b, "b:" + b) for b in isteneb if b not in var]
     else:
         kelime, ortak = _kelime_puani(job, bilgi["metin"])
         if ortak:
@@ -188,7 +189,10 @@ def puanla(bilgi, job):
         oran = min(1.0, bilgi["deneyim_ay"] / (min_yil * 12))
         sure = 10 * oran
         metin = bilgi["deneyim_metni"] or "bulunamadı"
-        (eslesen if oran >= 1 else eksik).append(f"Deneyim: {metin} (istenen {min_yil} yıl)")
+        if oran >= 1:
+            eslesen.append(f"Deneyim: {metin} (istenen {min_yil} yıl)")
+        else:
+            eksik.append((f"Deneyim: {metin} (istenen {min_yil} yıl)", "deneyim"))
 
     mez = job.get("mezuniyet_alanlari") or []
     if not mez:
@@ -198,7 +202,7 @@ def puanla(bilgi, job):
         eslesen.append("Mezuniyet alanı uygun")
     else:
         mezuniyet = 0
-        eksik.append("Mezuniyet: " + " / ".join(mez))
+        eksik += [(f"Mezuniyet: {x}", "mez:" + x) for x in mez]
 
     sartlar, karsilanan = 0, 0
     if job.get("surucu_belgesi"):
@@ -207,15 +211,15 @@ def puanla(bilgi, job):
             karsilanan += 1
             eslesen.append("Sürücü belgesi")
         else:
-            eksik.append("Sürücü belgesi isteniyor (CV'de bulunamadı)")
+            eksik.append(("Sürücü belgesi isteniyor (CV'de bulunamadı)", "ehliyet"))
     if job.get("askerlik_sarti"):
         sartlar += 1
         if bilgi["askerlik"] in S.ASKERLIK_UYGUN:
             karsilanan += 1
             eslesen.append(f"Askerlik: {bilgi['askerlik']}")
         else:
-            eksik.append("Askerlik yapılmış/muaf olmalı (CV'de bulunamadı)" if not bilgi["askerlik"]
-                         else f"Askerlik yapılmış/muaf olmalı (CV'de: {bilgi['askerlik']})")
+            eksik.append(("Askerlik yapılmış/muaf olmalı (CV'de bulunamadı)" if not bilgi["askerlik"]
+                          else f"Askerlik yapılmış/muaf olmalı (CV'de: {bilgi['askerlik']})", "askerlik"))
     belge = 10 * karsilanan / sartlar if sartlar else 10
 
     if not job.get("il") or not bilgi["il"]:
@@ -226,7 +230,9 @@ def puanla(bilgi, job):
         il = 0
 
     toplam = int(round(uzmanlik + kelime + sure + mezuniyet + belge + il))
-    return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen, "eksik": eksik}
+    eksik_k = [e if isinstance(e, tuple) else (e, None) for e in eksik]
+    return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen,
+            "eksik": [e[0] for e in eksik_k], "eksik_k": eksik_k}
 
 
 def eslestir(bilgi, jobs, il_filtre=""):
@@ -236,41 +242,53 @@ def eslestir(bilgi, jobs, il_filtre=""):
 
 
 # ---------------------------------------------------------------- CV'yi güçlendirme önerileri
-def oneriler(bilgi, sonuclar, en_cok=5):
-    """En uygun ilanlarda istenip CV'de bulunmayanlardan, kullanıcının onaylayabileceği öneriler üret."""
-    ust = [r for r in sonuclar if r["skor"] < 100][:en_cok]
-    toplanan = {}  # anahtar -> öneri
+DENEYIM_ORNEK = "ör. 03/2021 – 06/2023  Örnek Fabrika — Bakım teknisyeni"
 
-    def ekle(anah, tip, baslik, ifade, ilan, secenekler=None):
-        o = toplanan.setdefault(anah, {"anahtar": anah, "tip": tip, "baslik": baslik, "ifade": ifade,
-                                       "secenekler": secenekler, "ilanlar": []})
-        if ilan["baslik"] not in o["ilanlar"]:
-            o["ilanlar"].append(ilan["baslik"])
 
-    for r in ust:
-        j = r["ilan"]
-        for alan in j.get("uzmanliklar") or []:
-            if alan not in bilgi["uzmanliklar"]:
-                ekle("u:" + alan, "Uzmanlık", alan, anahtar.UZMANLIK_IFADE.get(alan, alan), j)
-        if "Robot Programlama" in (j.get("uzmanliklar") or []) and j.get("robot_markalari"):
-            if not set(j["robot_markalari"]) & set(bilgi["robot_markalari"]):
-                for mk in j["robot_markalari"]:
-                    ekle("m:" + mk, "Robot markası", f"{mk} robot deneyimi", f"Robot programlama: {mk}", j)
-        for b in ilan_becerileri(j):
-            if b not in bilgi["beceriler"]:
-                ekle("b:" + b, "Beceri", b, b, j)
-        if j.get("surucu_belgesi") and not bilgi["surucu_belgesi"]:
-            ekle("ehliyet", "Belge", "Sürücü belgesi", "Sürücü belgesi: B sınıfı", j)
-        if j.get("askerlik_sarti") and bilgi["askerlik"] not in S.ASKERLIK_UYGUN:
-            ekle("askerlik", "Askerlik", "Askerlik durumu", "Yapıldı", j, secenekler=S.ASKERLIK_DURUMLARI)
-        mez = j.get("mezuniyet_alanlari") or []
-        if mez and not set(mez) & set(bilgi["mezuniyetler"]):
-            for x in mez:
-                ekle("mez:" + x, "Mezuniyet", x, f"Mezuniyet: {x}", j)
-    liste = sorted(toplanan.values(), key=lambda o: -len(o["ilanlar"]))
+def _oneri_bilgisi(anah):
+    """Eksik anahtarı -> (tür, başlık, CV'ye eklenecek önerilen metin, seçenekler, yer tutucu)."""
+    tur, _, deger = anah.partition(":")
+    if tur == "u":
+        return "Uzmanlık", deger, anahtar.UZMANLIK_IFADE.get(deger, deger), None, ""
+    if tur == "m":
+        return "Robot markası", f"{deger} robot deneyimi", f"Robot programlama: {deger}", None, ""
+    if tur == "b":
+        return "Beceri", deger, deger, None, ""
+    if tur == "mez":
+        return "Mezuniyet", deger, f"Mezuniyet: {deger}", None, ""
+    if anah == "ehliyet":
+        return "Belge", "Sürücü belgesi", "Sürücü belgesi: B sınıfı", None, ""
+    if anah == "askerlik":
+        return "Askerlik", "Askerlik durumu", "Yapıldı", S.ASKERLIK_DURUMLARI, ""
+    if anah == "deneyim":
+        return "Deneyim", "İş deneyimi (tarihleriyle)", "", None, DENEYIM_ORNEK
+    return "Diğer", anah, anah, None, ""
+
+
+def oneriler(bilgi, sonuclar):
+    """İlanların 'Eksik' listelerindeki HER madde + CV'lerde genelde bulunan bilgiler (askerlik, ehliyet).
+    Dönüş: (öneri listesi, anahtar -> öneri no)."""
+    toplanan = {}
+    for r in sonuclar:
+        for _metin, anah in r.get("eksik_k", []):
+            if not anah:
+                continue
+            o = toplanan.setdefault(anah, {"anahtar": anah, "ilanlar": [], "genel": False})
+            if r["ilan"]["baslik"] not in o["ilanlar"]:
+                o["ilanlar"].append(r["ilan"]["baslik"])
+    # Hiçbir ilan istemese de CV'de olması beklenen bilgiler
+    if not bilgi["askerlik"]:
+        toplanan.setdefault("askerlik", {"anahtar": "askerlik", "ilanlar": [], "genel": True})
+    if not bilgi["surucu_belgesi"]:
+        toplanan.setdefault("ehliyet", {"anahtar": "ehliyet", "ilanlar": [], "genel": True})
+    # Önce genel bilgiler (askerlik, ehliyet…), sonra en çok ilanda istenenler
+    liste = sorted(toplanan.values(), key=lambda o: (bool(o["ilanlar"]), -len(o["ilanlar"]), o["anahtar"]))
     for i, o in enumerate(liste):
         o["no"] = i
-    return liste[:15]
+        o["tip"], o["baslik"], o["ifade"], o["secenekler"], o["yer_tutucu"] = _oneri_bilgisi(o["anahtar"])
+        if not o["ilanlar"]:
+            o["genel"] = True
+    return liste, {o["anahtar"]: o["no"] for o in liste}
 
 
 def tavsiyeler(bilgi, sonuclar, en_cok=5):
