@@ -1,0 +1,4 @@
+{# Satır içi "+ CV'me ekle": anah = öneri anahtarı (askerlik, ehliyet) #}
+{% set o = oneri_obj[anah] %}
+<label class="cip yok cip-ekle"><input type="checkbox" class="ek-sec" data-no="{{ o.no }}"> <small>+ CV'me ekle</small></label>
+<span class="ek-detay" data-no="{{ o.no }}" hidden>{% include "_ek_deger.html" %}</span>

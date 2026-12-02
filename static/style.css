@@ -172,3 +172,14 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
   box-shadow: 0 8px 28px rgba(0,0,0,.22); max-width: calc(100% - 32px); }
 .ek-bar[hidden] { display: none; }
 .ek-bar span { font-weight: 600; color: var(--yesil); white-space: nowrap; }
+
+.ipucu { background: var(--ana-acik); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: .95rem; }
+.ipucu .kirmizi { color: var(--kirmizi); }
+.eksik-yazi { color: var(--kirmizi); font-weight: 500; }
+.ek-detay { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0 2px;
+  padding: 8px 10px; border-left: 3px solid var(--yesil); background: var(--yesil-acik); border-radius: 6px; }
+.ek-detay[hidden] { display: none; }
+.ek-detay input, .ek-detay select { width: auto; flex: 1; min-width: 220px; margin: 0; }
+span.ek-detay { display: inline-flex; margin: 4px 0 4px 6px; }
+span.ek-detay[hidden] { display: none; }
+.deneyim-ozet li { margin: 5px 0; }

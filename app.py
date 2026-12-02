@@ -194,7 +194,8 @@ def _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre, guncel=None, onceki=N
     oneri_listesi, oneri_no = cv.oneriler(bilgi, sonuclar)
     return render_template(
         "sonuc.html", sonuclar=sonuclar, seeker=None, cv_bilgi=bilgi, il_filtre=il_filtre, dosya_adi=dosya_adi,
-        oneriler=oneri_listesi, oneri_no=oneri_no, tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
+        oneriler=oneri_listesi, oneri_no=oneri_no, oneri_obj={k: oneri_listesi[n] for k, n in oneri_no.items()},
+        tavsiyeler=cv.tavsiyeler(bilgi, sonuclar),
         cv_b64=base64.b64encode(veri).decode("ascii"), guncel=guncel, onceki=onceki or {}, eklenen=eklenen,
         guncel_mime=guncel_mime,
         onceki_json=json.dumps({str(r["ilan"]["id"]): r["skor"] for r in sonuclar}))

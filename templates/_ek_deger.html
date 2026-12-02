@@ -1,0 +1,13 @@
+{# Eklenecek metin/seçim: anah (öneri anahtarı) ve oneri_obj gerekli #}
+{% set o = oneri_obj[anah] %}
+{% if o.secenekler %}
+  <select class="ek-deger" data-no="{{ o.no }}" aria-label="{{ o.baslik }}">
+    {% for x in o.secenekler %}<option {% if x == o.ifade %}selected{% endif %}>{{ x }}</option>{% endfor %}
+  </select>
+{% elif anah == 'deneyim' %}
+  <input class="ek-deger" data-no="{{ o.no }}" value="{{ o.ifade }}" maxlength="200" placeholder="{{ o.yer_tutucu }}"
+         aria-label="İş deneyimi satırı">
+  <small class="soluk">Tarihleriyle yaz; deneyim süren buna göre hesaplanır.</small>
+{% else %}
+  <input class="ek-deger" data-no="{{ o.no }}" value="{{ o.ifade }}" maxlength="200" aria-label="{{ o.baslik }}">
+{% endif %}

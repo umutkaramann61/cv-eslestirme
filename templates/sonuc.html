@@ -14,8 +14,13 @@
     <li>Deneyim: {{ cv_bilgi.deneyim_metni or 'iş tarihleri bulunamadı' }}</li>
     <li>Mezuniyet: {{ cv_bilgi.mezuniyetler | join(', ') if cv_bilgi.mezuniyetler else 'bulunamadı' }}</li>
     <li>Konum: {{ cv_bilgi.il or 'bulunamadı' }}{% if cv_bilgi.ilce %} / {{ cv_bilgi.ilce }}{% endif %}
-      · Sürücü belgesi: {% if cv_bilgi.surucu_belgesi %}var{% if cv_bilgi.ehliyet_sinifi %} ({{ cv_bilgi.ehliyet_sinifi }} sınıfı){% endif %}{% else %}bulunamadı{% endif %}
-      · Askerlik: {{ cv_bilgi.askerlik or 'belirtilmemiş' }}</li>
+    </li>
+    <li>Sürücü belgesi: {% if cv_bilgi.surucu_belgesi %}var{% if cv_bilgi.ehliyet_sinifi %} ({{ cv_bilgi.ehliyet_sinifi }} sınıfı){% endif %}
+      {% else %}<span class="eksik-yazi">CV'nde yok</span>
+        {% if 'ehliyet' in oneri_no %}{% with anah='ehliyet' %}{% include "_ek_secim.html" %}{% endwith %}{% endif %}{% endif %}</li>
+    <li>Askerlik: {% if cv_bilgi.askerlik %}{{ cv_bilgi.askerlik }}
+      {% else %}<span class="eksik-yazi">CV'nde yok</span>
+        {% if 'askerlik' in oneri_no %}{% with anah='askerlik' %}{% include "_ek_secim.html" %}{% endwith %}{% endif %}{% endif %}</li>
   </ul>
   <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('is_ara') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
     {% if il_filtre %}Yalnızca {{ il_filtre }} ilindeki ilanlar gösteriliyor.{% endif %}</p>
@@ -32,36 +37,20 @@
 {% endif %}
 
 {% if oneriler %}
-<form class="kart oneri-kutu" id="oneri-form" method="post" action="{{ url_for('cv_guncelle') }}">
+<form id="oneri-form" method="post" action="{{ url_for('cv_guncelle') }}" hidden>
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
   <input type="hidden" name="cv_b64" value="{{ cv_b64 }}">
   <input type="hidden" name="dosya_adi" value="{{ dosya_adi }}">
   <input type="hidden" name="il" value="{{ il_filtre }}">
   <input type="hidden" name="onceki" value="{{ onceki_json }}">
-  <h2>⚠ CV'ni güçlendir</h2>
-  <p>İlanların <b>"Eksik"</b> kısmında görünen her şey ve CV'lerde genelde bulunan bilgiler aşağıda.
-    Sende olan ama CV'nde yazmayanları işaretle; site <b>kendi CV dosyana</b> ekleyip güncel CV'ni indirmeni sağlasın.
-    Aşağıdaki ilan kartlarındaki <b>"+ CV'me ekle"</b> kutucukları da buraya bağlıdır.</p>
-  <p class="uyari bilgi">Yalnızca <b>gerçekten sahip olduğun</b> bilgi ve becerileri ekle. İşverenler mülakatta bunları sorabilir.
-    Eklenecek metni istersen düzenleyebilirsin.</p>
-  <div class="oneri-liste">
   {% for o in oneriler %}
-    <div class="oneri">
-      <label class="kutu oneri-sec"><input type="checkbox" name="ek" value="{{ o.no }}" class="ek-sec" data-no="{{ o.no }}">
-        <span><span class="etiket">{{ o.tip }}</span> <b>{{ o.baslik }}</b>
-          {% if o.ilanlar %}<small class="soluk">· {{ o.ilanlar|length }} ilanda isteniyor: {{ o.ilanlar[:3] | join(', ') }}{% if o.ilanlar|length > 3 %}…{% endif %}</small>
-          {% else %}<small class="soluk">· CV'lerde genellikle bulunur, sende yazmıyor</small>{% endif %}</span></label>
-      <input type="hidden" name="ek_tip_{{ o.no }}" value="{{ o.tip }}">
-      {% if o.secenekler %}
-        <select name="ek_metin_{{ o.no }}">{% for x in o.secenekler %}<option {% if x == o.ifade %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
-      {% else %}
-        <input name="ek_metin_{{ o.no }}" value="{{ o.ifade }}" maxlength="200" placeholder="{{ o.yer_tutucu }}">
-      {% endif %}
-    </div>
+  <input type="checkbox" name="ek" value="{{ o.no }}" class="ek-sec ek-gizli" data-no="{{ o.no }}">
+  <input type="hidden" name="ek_tip_{{ o.no }}" value="{{ o.tip }}">
+  <input type="hidden" name="ek_metin_{{ o.no }}" value="{{ o.ifade }}" class="ek-gizli-metin" data-no="{{ o.no }}">
   {% endfor %}
-  </div>
-  <button class="btn" type="submit">Seçtiklerimi CV'me ekle ve tekrar eşleştir</button>
 </form>
+<p class="ipucu">💡 Her ilanın <b class="kirmizi">Eksik</b> kısmına bak: sende olduğu hâlde CV'nde yazmayan bir şey varsa
+  işaretle, <b>kendi CV'ne</b> eklensin. Yalnızca gerçekten sahip olduklarını işaretle; işverenler mülakatta sorabilir.</p>
 {% endif %}
 
 {% if tavsiyeler %}
@@ -112,9 +101,12 @@
         {% if oneri_no %}
           {% for metin, anah in r.eksik_k %}
             {% if anah in oneri_no %}<label class="cip yok cip-ekle" title="Sende varsa işaretle, CV'ne eklensin">
-              <input type="checkbox" form="oneri-form" class="ek-sec" data-no="{{ oneri_no[anah] }}"
+              <input type="checkbox" class="ek-sec" data-no="{{ oneri_no[anah] }}"
                 {% if anah.startswith('mez:') %}data-secim="{{ anah[4:] }}"{% endif %}> {{ metin }} <small>+ CV'me ekle</small></label>
             {% else %}<span class="cip yok">{{ metin }}</span>{% endif %}
+          {% endfor %}
+          {% for metin, anah in r.eksik_k if anah in ('deneyim', 'askerlik', 'ehliyet') and anah in oneri_no %}
+            <div class="ek-detay" data-no="{{ oneri_no[anah] }}" hidden>{% include "_ek_deger.html" %}</div>
           {% endfor %}
         {% else %}{% for s in r.eksik %}<span class="cip yok">{{ s }}</span>{% endfor %}{% endif %}
       </div>{% endif %}
@@ -140,22 +132,44 @@
 {% endblock %}
 {% block scripts %}
 <script>
-  // Aynı eksik hem öneri kutusunda hem ilan kartlarında: biri işaretlenince hepsi işaretlensin
+  function ekGuncelle(no, isaretli) {
+    document.querySelectorAll('.ek-sec[data-no="' + no + '"]').forEach(function (x) { x.checked = isaretli; });
+    document.querySelectorAll('.ek-detay[data-no="' + no + '"]').forEach(function (d) { d.hidden = !isaretli; });
+    var n = document.querySelectorAll('#oneri-form input[name=ek]:checked').length;
+    var bar = document.getElementById('ek-bar');
+    if (bar) { document.getElementById('ek-sayac').textContent = n + ' madde seçildi'; bar.hidden = !n; }
+  }
+  function degerYaz(no, deger) {
+    var gizli = document.querySelector('.ek-gizli-metin[data-no="' + no + '"]');
+    if (gizli) gizli.value = deger;
+    document.querySelectorAll('.ek-deger[data-no="' + no + '"]').forEach(function (x) { if (x.value !== deger) x.value = deger; });
+  }
   document.querySelectorAll('.ek-sec').forEach(function (k) {
     k.addEventListener('change', function () {
-      document.querySelectorAll('.ek-sec[data-no="' + k.dataset.no + '"]').forEach(function (x) { x.checked = k.checked; });
-      var kutu = document.querySelector('#oneri-form .ek-sec[data-no="' + k.dataset.no + '"]');
-      if (kutu && k.checked && k !== kutu) {
-        var satir = kutu.closest('.oneri'), metin = satir.querySelector('input[name^="ek_metin_"]');
-        var secim = satir.querySelector('select[name^="ek_metin_"]');
-        if (secim && k.dataset.secim) { secim.value = k.dataset.secim; }  // kartta hangi mezuniyet işaretlendiyse onu seç
-        satir.classList.add('vurgula'); setTimeout(function(){ satir.classList.remove('vurgula'); }, 1500);
-        if (metin && !metin.value.trim()) { metin.scrollIntoView({block: 'center'}); metin.focus(); }  // ör. deneyim satırı yazılmalı
+      if (k.dataset.secim) degerYaz(k.dataset.no, k.dataset.secim);  // hangi mezuniyet işaretlendiyse o eklensin
+      ekGuncelle(k.dataset.no, k.checked);
+      if (k.checked) {  // yazılması gereken bir şey varsa (ör. deneyim satırı) o kutuya odaklan
+        var yer = k.closest('.sonuc-ic, .deneyim-ozet');
+        var alan = yer && yer.querySelector('.ek-detay[data-no="' + k.dataset.no + '"] .ek-deger');
+        if (alan && !alan.value.trim()) alan.focus();
       }
-      var n = document.querySelectorAll('#oneri-form input[name=ek]:checked').length;
-      var bar = document.getElementById('ek-bar');
-      if (bar) { document.getElementById('ek-sayac').textContent = n + ' madde seçildi'; bar.hidden = !n; }
     });
+  });
+  document.querySelectorAll('.ek-deger').forEach(function (x) {
+    x.addEventListener('input', function () { degerYaz(x.dataset.no, x.value); });
+    x.addEventListener('change', function () { degerYaz(x.dataset.no, x.value); });
+  });
+  var form = document.getElementById('oneri-form');
+  if (form) form.addEventListener('submit', function (e) {
+    var bos = Array.from(form.querySelectorAll('input[name=ek]:checked')).filter(function (k) {
+      var g = form.querySelector('.ek-gizli-metin[data-no="' + k.value + '"]'); return g && !g.value.trim();
+    });
+    if (bos.length) {
+      e.preventDefault();
+      var alan = document.querySelector('.ek-detay:not([hidden]) .ek-deger[data-no="' + bos[0].value + '"]');
+      alert('İşaretlediğin bir madde için metin yazmalısın (ör. iş deneyimi satırı).');
+      if (alan) { alan.scrollIntoView({block: 'center'}); alan.focus(); }
+    }
   });
 </script>
 {% endblock %}
