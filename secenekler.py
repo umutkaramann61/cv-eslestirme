@@ -34,7 +34,7 @@ SEKTORLER = [
     "Otomotiv ve Yan Sanayi", "Beyaz Eşya", "Gıda ve İçecek", "Ambalaj", "Tekstil",
     "Makine İmalatı", "Enerji", "İlaç ve Kimya", "Elektrik - Elektronik", "Metal ve Döküm",
     "Plastik ve Kauçuk", "Lojistik ve Depolama", "Otomasyon Entegratörü / Mühendislik",
-    "Savunma Sanayi", "Bina ve Tesis Otomasyonu", "Diğer",
+    "Savunma Sanayi", "Bina ve Tesis Otomasyonu", "Raylı Sistemler ve Ulaşım", "Eğitim", "Diğer",
 ]
 
 MEZUNIYET_ALANLARI = [
@@ -51,6 +51,7 @@ MEZUNIYET_ALANLARI = [
     "Makine Mühendisliği",
     "Bilgisayar Mühendisliği",
     "Endüstri Mühendisliği",
+    "Teknik Öğretmenlik (Elektrik / Elektronik / Makine / Mekatronik)",
     "Diğer",
 ]
 
@@ -59,6 +60,8 @@ UZMANLIK_ALANLARI = [
     "Robot Programlama", "Gömülü Sistem PCB Tasarım", "Pano Tasarımı", "Proje Mühendisliği",
     "Satış Mühendisliği", "Bakım Mühendisliği", "Pano Montajı",
     "Kalite Birimi", "Talaşlı İmalat (CNC)", "Makina Montaj",
+    "Elektrik Tesisatı ve Saha Montajı", "Teknik Servis ve Devreye Alma", "Hidrolik – Pnömatik Sistemler",
+    "Zayıf Akım ve Yangın Algılama Sistemleri", "Teknik Eğitim / Öğretmenlik",
 ]
 
 ROBOT_MARKALARI = ["Kuka", "Fanuc", "ABB", "Yaskawa"]

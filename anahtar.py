@@ -29,7 +29,7 @@ UZMANLIK_KELIMELERI = {
     "Gömülü Sistem PCB Tasarım": ["gömülü", "pcb", "embedded", "mikrodenetleyici", "arduino", "stm32", "esp32",
                                   "altium", "proteus", "kicad", "pic programlama"],
     "Pano Tasarımı": ["pano tasarım", "eplan", "autocad electrical", "see electrical", "elektrik proje çizim"],
-    "Proje Mühendisliği": ["proje mühendis", "proje yönetim", "devreye alma"],
+    "Proje Mühendisliği": ["proje mühendis", "proje yönetim"],
     "Satış Mühendisliği": ["satış mühendis", "teknik satış"],
     "Bakım Mühendisliği": ["bakım", "arıza", "maintenance", "kestirimci", "önleyici bakım", "periyodik bakım", "tpm"],
     "Pano Montajı": ["pano montaj", "kablaj", "pano kablo", "pano imalat"],
@@ -38,6 +38,15 @@ UZMANLIK_KELIMELERI = {
     "Talaşlı İmalat (CNC)": ["cnc", "talaşlı", "torna", "freze", "işleme merkezi", "g kodu", "g-kod", "mastercam",
                              "heidenhain", "sinumerik", "fanuc kontrol"],
     "Makina Montaj": ["makine montaj", "makina montaj", "mekanik montaj", "montaj resmi"],
+    "Elektrik Tesisatı ve Saha Montajı": ["saha montaj", "elektrik tesisat", "saha tesisat", "saha bağlantı",
+                                          "kablo çekimi", "kablolama"],
+    "Teknik Servis ve Devreye Alma": ["teknik servis", "saha servis", "servis teknisyen", "devreye alma",
+                                      "devreye almak", "kurulum ve servis", "commissioning"],
+    "Hidrolik – Pnömatik Sistemler": ["pnömatik", "hidrolik", "elektropnömatik", "festo", "smc pnömatik"],
+    "Zayıf Akım ve Yangın Algılama Sistemleri": ["yangın algılama", "zayıf akım", "yangın alarm", "cctv",
+                                                 "kartlı geçiş", "güvenlik kamera", "anons sistem"],
+    "Teknik Eğitim / Öğretmenlik": ["öğretmenlik", "öğretmen olarak", "öğretmeni olarak", "eğitmen", "teknik eğitim",
+                                    "didaktik", "ders ver"],
 }
 
 # Uzmanlık alanından bağımsız, ilanlarda sık istenen teknik beceriler
@@ -82,6 +91,11 @@ UZMANLIK_IFADE = {
     "Kalite Birimi": "Kalite kontrol ve ölçüm",
     "Talaşlı İmalat (CNC)": "CNC torna / freze operatörlüğü",
     "Makina Montaj": "Makine montajı ve montaj resmi okuma",
+    "Elektrik Tesisatı ve Saha Montajı": "Elektrik tesisatı, kablolama ve saha montajı",
+    "Teknik Servis ve Devreye Alma": "Teknik servis, kurulum ve devreye alma",
+    "Hidrolik – Pnömatik Sistemler": "Hidrolik ve pnömatik sistemler",
+    "Zayıf Akım ve Yangın Algılama Sistemleri": "Zayıf akım ve yangın algılama sistemleri bakımı",
+    "Teknik Eğitim / Öğretmenlik": "Teknik eğitim verme / öğretmenlik",
 }
 
 # Mezuniyet seçeneği -> metinde aranacak kelimeler
@@ -99,6 +113,7 @@ MEZUNIYET_KELIMELERI = {
     "Makine Mühendisliği": ["makine mühendis", "makina mühendis"],
     "Bilgisayar Mühendisliği": ["bilgisayar mühendis"],
     "Endüstri Mühendisliği": ["endüstri mühendis"],
+    "Teknik Öğretmenlik (Elektrik / Elektronik / Makine / Mekatronik)": ["öğretmenliği", "teknik eğitim fakülte"],
 }
 
 
