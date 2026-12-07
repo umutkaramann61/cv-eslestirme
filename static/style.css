@@ -183,3 +183,7 @@ fieldset legend { font-weight: 600; padding: 0 6px; }
 span.ek-detay { display: inline-flex; margin: 4px 0 4px 6px; }
 span.ek-detay[hidden] { display: none; }
 .deneyim-ozet li { margin: 5px 0; }
+
+label[hidden] { display: none; }
+.cv-kutu .ikili { margin-top: 4px; }
+.cv-kutu .ikili .dar-alan { max-width: none; }

@@ -98,24 +98,6 @@ UZMANLIK_IFADE = {
     "Teknik Eğitim / Öğretmenlik": "Teknik eğitim verme / öğretmenlik",
 }
 
-# Mezuniyet seçeneği -> metinde aranacak kelimeler
-MEZUNIYET_KELIMELERI = {
-    "Endüstriyel Otomasyon Teknolojileri (Lise)": ["endüstriyel otomasyon"],
-    "Elektrik - Elektronik Teknolojisi (Lise)": ["elektrik-elektronik", "elektrik elektronik", "elektrik - elektronik"],
-    "Makine ve Tasarım Teknolojisi (Lise)": ["makine ve tasarım", "makine teknolojisi"],
-    "Mekatronik (Önlisans)": ["mekatronik"],
-    "Kontrol ve Otomasyon Teknolojisi (Önlisans)": ["kontrol ve otomasyon"],
-    "Elektrik (Önlisans)": ["elektrik"],
-    "Elektronik Teknolojisi (Önlisans)": ["elektronik"],
-    "Mekatronik Mühendisliği": ["mekatronik mühendis"],
-    "Elektrik - Elektronik Mühendisliği": ["elektrik-elektronik mühendis", "elektrik elektronik mühendis", "elektrik mühendis", "elektronik mühendis"],
-    "Kontrol ve Otomasyon Mühendisliği": ["kontrol ve otomasyon mühendis", "otomasyon mühendis"],
-    "Makine Mühendisliği": ["makine mühendis", "makina mühendis"],
-    "Bilgisayar Mühendisliği": ["bilgisayar mühendis"],
-    "Endüstri Mühendisliği": ["endüstri mühendis"],
-    "Teknik Öğretmenlik (Elektrik / Elektronik / Makine / Mekatronik)": ["öğretmenliği", "teknik eğitim fakülte"],
-}
-
 
 def il_ilce_bul(m):
     """Küçük harfli metinden il/ilçe tahmini."""

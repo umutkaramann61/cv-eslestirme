@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Formu Doldur{% endblock %}
+{% block content %}
+<h1>Bilgilerini doldur</h1>
+<p class="soluk">Bilgilerin kaydedilmez. Hazır CV'n varsa <a href="{{ url_for('cv_yukle') }}">CV'ni yükle</a>.</p>
+
+<form class="kart form" method="post" action="{{ url_for('form_doldur') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+
+  <h2>Konum ve alan</h2>
+  <div class="ikili">
+    {% with il=form.get('il'), ilce=form.get('ilce'), zorunlu=True %}{% include "_il_ilce.html" %}{% endwith %}
+    <label>Sektör
+      <select name="sektor">
+        <option value="">Tümü</option>
+        {% for x in S.SEKTORLER %}<option {% if form.get('sektor') == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Mezuniyet alanı
+      <select name="mezuniyet">
+        <option value="">— Seçin —</option>
+        {% for x in S.MEZUNIYET_ALANLARI %}<option {% if form.get('mezuniyet') == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <h2>Deneyimler <small class="soluk">(en fazla {{ S.MAKS_DENEYIM }}; deneyimin yoksa boş bırak)</small></h2>
+  <p class="soluk">Hâlâ çalıştığın yerde <b>çıkış tarihini boş bırak</b>.</p>
+  {% for i in range(1, S.MAKS_DENEYIM + 1) %}
+  <fieldset class="deneyim" data-no="{{ i }}">
+    <legend>{{ i }}. deneyim</legend>
+    <div class="uclu">
+      <label>Çalıştığı firma<input name="d{{ i }}_firma" value="{{ form.get('d%d_firma' % i, '') }}" placeholder="Firma adı"></label>
+      <label>Giriş tarihi<input type="month" name="d{{ i }}_giris" value="{{ form.get('d%d_giris' % i, '') }}"></label>
+      <label>Çıkış tarihi<input type="month" name="d{{ i }}_cikis" value="{{ form.get('d%d_cikis' % i, '') }}"></label>
+    </div>
+    {% set secili_alan = form.getlist('d%d_alan' % i) if form.getlist is defined else [] %}
+    <div class="alan-sec">
+      <span class="alan-baslik">Bu işte çalıştığın alanlar <small>(birden fazla seçebilirsin)</small></span>
+      {% for x in S.UZMANLIK_ALANLARI %}
+      <label class="kutu"><input type="checkbox" class="d-alan" name="d{{ i }}_alan" value="{{ x }}" {% if x in secili_alan %}checked{% endif %}> {{ x }}</label>
+      {% endfor %}
+    </div>
+    <div class="markalar" hidden>
+      <span>Robot markası:</span>
+      {% set secili = form.getlist('d%d_marka' % i) if form.getlist is defined else [] %}
+      {% for m in S.ROBOT_MARKALARI %}
+      <label class="kutu"><input type="checkbox" name="d{{ i }}_marka" value="{{ m }}" {% if m in secili %}checked{% endif %}> {{ m }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <h2>Diğer</h2>
+  <label class="kutu"><input type="checkbox" name="surucu_belgesi" value="1" {% if form.get('surucu_belgesi') %}checked{% endif %}> Sürücü belgem var</label>
+  <label class="dar-alan">Cinsiyet *
+    <select name="cinsiyet" id="cinsiyet" required>
+      <option value="">— Seçin —</option>
+      {% for x in S.CINSIYETLER %}<option{% if form.get('cinsiyet') == x %} selected{% endif %}>{{ x }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="dar-alan" id="askerlik-alani">Askerlik durumu
+    <select name="askerlik">
+      <option value="">— Seçin —</option>
+      {% for x in S.ASKERLIK_DURUMLARI %}<option {% if form.get('askerlik') == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
+    </select>
+  </label>
+
+  <button class="btn" type="submit">Uygun ilanları göster</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  // "Robot Programlama" işaretlenince marka seçeneklerini göster
+  document.querySelectorAll('fieldset.deneyim').forEach(function (fs) {
+    var robot = fs.querySelector('.d-alan[value="Robot Programlama"]'), m = fs.querySelector('.markalar');
+    function g() { m.hidden = !robot.checked; }
+    robot.addEventListener('change', g); g();
+  });
+  // Kadın adaylara askerlik sorulmaz
+  (function () {
+    var c = document.getElementById('cinsiyet'), a = document.getElementById('askerlik-alani');
+    function g() { a.hidden = c.value === 'Kadın'; if (a.hidden) a.querySelector('select').value = ''; }
+    c.addEventListener('change', g); g();
+  })();
+</script>
+{% endblock %}

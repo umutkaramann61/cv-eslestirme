@@ -6,12 +6,15 @@
 </section>
 
 <div class="secim">
-  <a class="kart secim-kart" href="{{ url_for('is_ara') }}">
+  <div class="kart secim-kart">
     <span class="secim-ikon">🔎</span>
     <h2>İş Arıyorum</h2>
     <p>CV'ni yükle ya da ilini, mezuniyetini ve deneyimlerini gir; sana uygun ilanları uygunluk puanıyla gör.</p>
-    <span class="btn">Uygun ilanları bul</span>
-  </a>
+    <div class="dugmeler">
+      <a class="btn" href="{{ url_for('cv_yukle') }}">CV yükle</a>
+      <a class="btn ikincil" href="{{ url_for('form_doldur') }}">Formu doldur</a>
+    </div>
+  </div>
   <a class="kart secim-kart" href="{{ url_for('ilan_ver') }}">
     <span class="secim-ikon">🏭</span>
     <h2>İşletmeyim, Personel Arıyorum</h2>

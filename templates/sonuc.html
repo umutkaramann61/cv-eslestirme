@@ -18,11 +18,11 @@
     <li>Sürücü belgesi: {% if cv_bilgi.surucu_belgesi %}var{% if cv_bilgi.ehliyet_sinifi %} ({{ cv_bilgi.ehliyet_sinifi }} sınıfı){% endif %}
       {% else %}<span class="eksik-yazi">CV'nde yok</span>
         {% if 'ehliyet' in oneri_no %}{% with anah='ehliyet' %}{% include "_ek_secim.html" %}{% endwith %}{% endif %}{% endif %}</li>
-    <li>Askerlik: {% if cv_bilgi.askerlik %}{{ cv_bilgi.askerlik }}
+    {% if cv_bilgi.cinsiyet != 'Kadın' %}<li>Askerlik: {% if cv_bilgi.askerlik %}{{ cv_bilgi.askerlik }}
       {% else %}<span class="eksik-yazi">CV'nde yok</span>
-        {% if 'askerlik' in oneri_no %}{% with anah='askerlik' %}{% include "_ek_secim.html" %}{% endwith %}{% endif %}{% endif %}</li>
+        {% if 'askerlik' in oneri_no %}{% with anah='askerlik' %}{% include "_ek_secim.html" %}{% endwith %}{% endif %}{% endif %}</li>{% endif %}
   </ul>
-  <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('is_ara') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
+  <p class="soluk">Eksik veya yanlış bulunan bir şey varsa <a href="{{ url_for('form_doldur') }}">formu doldurarak</a> daha doğru sonuç alabilirsin.
     {% if il_filtre %}Yalnızca {{ il_filtre }} ilindeki ilanlar gösteriliyor.{% endif %}</p>
 </div>
 {% if guncel %}
@@ -42,6 +42,7 @@
   <input type="hidden" name="cv_b64" value="{{ cv_b64 }}">
   <input type="hidden" name="dosya_adi" value="{{ dosya_adi }}">
   <input type="hidden" name="il" value="{{ il_filtre }}">
+  <input type="hidden" name="cinsiyet" value="{{ cv_bilgi.cinsiyet }}">
   <input type="hidden" name="onceki" value="{{ onceki_json }}">
   {% for o in oneriler %}
   <input type="checkbox" name="ek" value="{{ o.no }}" class="ek-sec ek-gizli" data-no="{{ o.no }}">
@@ -101,11 +102,10 @@
         {% if oneri_no %}
           {% for metin, anah in r.eksik_k %}
             {% if anah in oneri_no %}<label class="cip yok cip-ekle" title="Sende varsa işaretle, CV'ne eklensin">
-              <input type="checkbox" class="ek-sec" data-no="{{ oneri_no[anah] }}"
-                {% if anah.startswith('mez:') %}data-secim="{{ anah[4:] }}"{% endif %}> {{ metin }} <small>+ CV'me ekle</small></label>
+              <input type="checkbox" class="ek-sec" data-no="{{ oneri_no[anah] }}"> {{ metin }} <small>+ CV'me ekle</small></label>
             {% else %}<span class="cip yok">{{ metin }}</span>{% endif %}
           {% endfor %}
-          {% for metin, anah in r.eksik_k if anah in ('deneyim', 'askerlik', 'ehliyet') and anah in oneri_no %}
+          {% for metin, anah in r.eksik_k if anah in ('deneyim', 'askerlik', 'ehliyet', 'mez') and anah in oneri_no %}
             <div class="ek-detay" data-no="{{ oneri_no[anah] }}" hidden>{% include "_ek_deger.html" %}</div>
           {% endfor %}
         {% else %}{% for s in r.eksik %}<span class="cip yok">{{ s }}</span>{% endfor %}{% endif %}
@@ -146,7 +146,6 @@
   }
   document.querySelectorAll('.ek-sec').forEach(function (k) {
     k.addEventListener('change', function () {
-      if (k.dataset.secim) degerYaz(k.dataset.no, k.dataset.secim);  // hangi mezuniyet işaretlendiyse o eklensin
       ekGuncelle(k.dataset.no, k.checked);
       if (k.checked) {  // yazılması gereken bir şey varsa (ör. deneyim satırı) o kutuya odaklan
         var yer = k.closest('.sonuc-ic, .deneyim-ozet');
@@ -167,7 +166,7 @@
     if (bos.length) {
       e.preventDefault();
       var alan = document.querySelector('.ek-detay:not([hidden]) .ek-deger[data-no="' + bos[0].value + '"]');
-      alert('İşaretlediğin bir madde için metin yazmalısın (ör. iş deneyimi satırı).');
+      alert('İşaretlediğin bir maddeyi tamamlamalısın: iş deneyimi satırını yaz ya da mezun olduğun bölümü seç.');
       if (alan) { alan.scrollIntoView({block: 'center'}); alan.focus(); }
     }
   });

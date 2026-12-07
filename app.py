@@ -135,16 +135,27 @@ def ilanlar():
     return render_template("ilanlar.html", ilanlar=jobs, secili_il=il)
 
 
-@app.route("/is-ara", methods=["GET", "POST"])
+@app.route("/is-ara")
 def is_ara():
+    """Seçim sayfası: CV yükle / formu doldur."""
+    return render_template("is_ara.html")
+
+
+@app.route("/cv-yukle")
+def cv_yukle():
+    return render_template("cv_yukle.html")
+
+
+@app.route("/form-doldur", methods=["GET", "POST"])
+def form_doldur():
     if request.method == "GET":
-        return render_template("is_ara.html", form={})
+        return render_template("form_doldur.html", form={})
     check_csrf()
     seeker, hatalar = matcher.parse_seeker(request.form)
     if hatalar:
         for h in hatalar:
             flash(h, "hata")
-        return render_template("is_ara.html", form=request.form)
+        return render_template("form_doldur.html", form=request.form)
     sonuclar = matcher.match(seeker, db.list_jobs())
     # Gizlilik: iş arayan bilgileri kaydedilmez, yalnızca bu istekte işlenir.
     sayac = {}
@@ -162,27 +173,27 @@ def cv_eslestir():
     f = request.files.get("cv_dosya")
     if not f or not f.filename:
         flash("Lütfen bir CV dosyası seçin.", "hata")
-        return redirect(url_for("is_ara"))
+        return redirect(url_for("cv_yukle"))
     try:
         veri = f.read()
         if len(veri) > CV_MAX_BAYT:
             flash("Dosya çok büyük (en fazla 5 MB).", "hata")
-            return redirect(url_for("is_ara"))
+            return redirect(url_for("cv_yukle"))
         metin = cv.metin_cikar(f.filename, veri)
     except ValueError as e:
         flash(str(e), "hata")
-        return redirect(url_for("is_ara"))
+        return redirect(url_for("cv_yukle"))
     except Exception:
         flash("CV okunamadı. Dosya bozuk veya şifreli olabilir; formu doldurarak deneyin.", "hata")
-        return redirect(url_for("is_ara"))
+        return redirect(url_for("cv_yukle"))
     metin = metin.strip()
     if len(metin) < 30:
         flash("CV'den yazı okunamadı (taranmış/resim PDF olabilir). Word dosyası yükleyin veya formu doldurun.", "hata")
-        return redirect(url_for("is_ara"))
+        return redirect(url_for("cv_yukle"))
     if len(metin) > cv.MAX_KARAKTER:
         flash("CV çok uzun. Lütfen birkaç sayfalık bir CV yükleyin.", "hata")
-        return redirect(url_for("is_ara"))
-    bilgi = cv.bilgi_cikar(metin)
+        return redirect(url_for("cv_yukle"))
+    bilgi = cv.bilgi_cikar(metin, request.form.get("cinsiyet", ""))
     il_filtre = request.form.get("il", "").strip()
     sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
     # Gizlilik: CV kaydedilmez, yalnızca bu istekte işlenir.
@@ -212,7 +223,7 @@ def cv_guncelle():
         veri = b""
     if not veri or len(veri) > CV_MAX_BAYT:
         flash("CV bilgisi bulunamadı, lütfen CV'nizi yeniden yükleyin.", "hata")
-        return redirect(url_for("is_ara"))
+        return redirect(url_for("cv_yukle"))
     ekler = []
     for no in dict.fromkeys(request.form.getlist("ek")):  # aynı madde kartta ve kutuda işaretlenmiş olabilir
         metin = request.form.get(f"ek_metin_{no}", "").strip()[:200]
@@ -240,8 +251,8 @@ def cv_guncelle():
             metin = cv.metin_cikar(dosya_adi, veri)
     except Exception:
         flash("CV güncellenemedi. Lütfen Word (.docx) dosyası yükleyerek tekrar deneyin.", "hata")
-        return redirect(url_for("is_ara"))
-    bilgi = cv.bilgi_cikar(metin)
+        return redirect(url_for("cv_yukle"))
+    bilgi = cv.bilgi_cikar(metin, request.form.get("cinsiyet", ""))
     sonuclar = cv.eslestir(bilgi, db.list_jobs(), il_filtre=il_filtre)
     return _cv_sonuc(bilgi, sonuclar, veri, dosya_adi, il_filtre,
                      guncel=base64.b64encode(veri).decode("ascii") if ekler else None, guncel_mime=mime,
@@ -251,7 +262,7 @@ def cv_guncelle():
 @app.errorhandler(413)
 def cok_buyuk(_e):
     flash("Dosya çok büyük (en fazla 5 MB).", "hata")
-    return redirect(url_for("is_ara"))
+    return redirect(url_for("cv_yukle"))
 
 
 @app.route("/ilan-ver", methods=["GET", "POST"])

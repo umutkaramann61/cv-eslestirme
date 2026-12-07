@@ -2,6 +2,7 @@
 {% set o = oneri_obj[anah] %}
 {% if o.secenekler %}
   <select class="ek-deger" data-no="{{ o.no }}" aria-label="{{ o.baslik }}">
+    {% if o.yer_tutucu %}<option value="">{{ o.yer_tutucu }}</option>{% endif %}
     {% for x in o.secenekler %}<option {% if x == o.ifade %}selected{% endif %}>{{ x }}</option>{% endfor %}
   </select>
 {% elif anah == 'deneyim' %}

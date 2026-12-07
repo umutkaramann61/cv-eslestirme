@@ -77,3 +77,6 @@ MAKS_DENEYIM = 3  # İş arayanın girebileceği deneyim sayısı
 # Askerlik durumu (iş arayan) — "uygun" sayılanlar işletmenin askerlik şartını karşılar
 ASKERLIK_DURUMLARI = ["Yapıldı", "Muaf", "Tecilli", "Yapılmadı", "Yükümlü değil"]
 ASKERLIK_UYGUN = {"Yapıldı", "Muaf", "Yükümlü değil"}
+
+# Cinsiyet yalnızca askerlik sorusu için kullanılır (puanlamaya başka etkisi yoktur, kaydedilmez)
+CINSIYETLER = ["Kadın", "Erkek", "Belirtmek istemiyorum"]

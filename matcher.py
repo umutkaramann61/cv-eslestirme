@@ -38,7 +38,8 @@ def parse_seeker(form):
         "sektor": form.get("sektor", "").strip(),  # boş = Tümü
         "mezuniyet": form.get("mezuniyet", "").strip(),
         "surucu_belgesi": form.get("surucu_belgesi") in ("1", "on"),
-        "askerlik": form.get("askerlik", "").strip(),
+        "cinsiyet": form.get("cinsiyet", "").strip(),
+        "askerlik": "" if form.get("cinsiyet") == "Kadın" else form.get("askerlik", "").strip(),
         "deneyimler": [],
     }
     hatalar = []
@@ -143,7 +144,7 @@ def score(seeker, job):
             eslesen.append("Sürücü belgesi")
         else:
             eksik.append("Sürücü belgesi isteniyor")
-    if job.get("askerlik_sarti"):
+    if job.get("askerlik_sarti") and seeker.get("cinsiyet") != "Kadın":
         sartlar += 1
         if seeker.get("askerlik") in ASKERLIK_UYGUN:
             karsilanan += 1

@@ -14,6 +14,7 @@ import re
 from datetime import date
 
 import anahtar
+import mezuniyet as mez
 import secenekler as S
 
 MAX_KARAKTER = 30000
@@ -86,16 +87,24 @@ def _askerlik(m):
     return ""
 
 
-def bilgi_cikar(cv_metni):
+def _cinsiyet(m, secilen):
+    """Kullanıcının seçimi; seçmediyse CV'de açıkça yazıyorsa ("Cinsiyet: Kadın"). İsimden tahmin edilmez."""
+    if secilen in ("Kadın", "Erkek"):
+        return secilen
+    s = re.search(r"cinsiyet\w*\s*[:\-–]?\s*(kadın|erkek|bayan|bay)(?![a-zçğıöşü])", m)
+    return {"kadın": "Kadın", "bayan": "Kadın", "erkek": "Erkek", "bay": "Erkek"}[s.group(1)] if s else ""
+
+
+def bilgi_cikar(cv_metni, cinsiyet=""):
     m = anahtar.kucuk(cv_metni)
     il, ilce = anahtar.il_ilce_bul(m)
     alanlar, markalar = anahtar.uzmanlik_bul(m)
     beceriler = anahtar.beceri_bul(m)
-    mezuniyetler = [x for x, kel in anahtar.MEZUNIYET_KELIMELERI.items() if any(k in m for k in kel)]
+    mezuniyet = mez.bul(cv_metni)  # her düzeyden (lise, önlisans, lisans) en fazla bir bölüm
     ay = _deneyim_ay(m)
     return {
         "metin": m, "il": il, "ilce": ilce, "uzmanliklar": alanlar, "robot_markalari": markalar, "beceriler": beceriler,
-        "mezuniyetler": mezuniyetler, "surucu_belgesi": anahtar.ehliyet_var(m), "ehliyet_sinifi": anahtar.ehliyet_bul(m) or "", "askerlik": _askerlik(m),
+        "mezuniyetler": list(mezuniyet.values()), "mezuniyet": mezuniyet, "cinsiyet": _cinsiyet(m, cinsiyet), "surucu_belgesi": anahtar.ehliyet_var(m), "ehliyet_sinifi": anahtar.ehliyet_bul(m) or "", "askerlik": _askerlik(m),
         "deneyim_ay": ay, "deneyim_metni": _yil_metni(ay) if ay else "",
     }
 
@@ -194,15 +203,18 @@ def puanla(bilgi, job):
         else:
             eksik.append((f"Deneyim: {metin} (istenen {min_yil} yıl)", "deneyim"))
 
-    mez = job.get("mezuniyet_alanlari") or []
-    if not mez:
+    istenen_mez = job.get("mezuniyet_alanlari") or []
+    if not istenen_mez:
         mezuniyet = 15
-    elif set(mez) & set(bilgi["mezuniyetler"]):
+    elif set(istenen_mez) & set(bilgi["mezuniyetler"]):
         mezuniyet = 15
         eslesen.append("Mezuniyet alanı uygun")
     else:
         mezuniyet = 0
-        eksik += [(f"Mezuniyet: {x}", "mez:" + x) for x in mez]
+        # Bölümlerden biri yeterli: tek madde. CV'de o düzeyden mezuniyet varsa ikincisi önerilmez.
+        eklenebilir = [x for x in istenen_mez if mez.secenek_duzeyi(x) not in bilgi["mezuniyet"]]
+        eksik.append(("Mezuniyet: " + " / ".join(istenen_mez) + (" (biri)" if len(istenen_mez) > 1 else ""),
+                      "mez" if eklenebilir else None))
 
     sartlar, karsilanan = 0, 0
     if job.get("surucu_belgesi"):
@@ -212,7 +224,7 @@ def puanla(bilgi, job):
             eslesen.append("Sürücü belgesi")
         else:
             eksik.append(("Sürücü belgesi isteniyor (CV'de bulunamadı)", "ehliyet"))
-    if job.get("askerlik_sarti"):
+    if job.get("askerlik_sarti") and bilgi["cinsiyet"] != "Kadın":
         sartlar += 1
         if bilgi["askerlik"] in S.ASKERLIK_UYGUN:
             karsilanan += 1
@@ -254,8 +266,6 @@ def _oneri_bilgisi(anah):
         return "Robot markası", f"{deger} robot deneyimi", f"Robot programlama: {deger}", None, ""
     if tur == "b":
         return "Beceri", deger, deger, None, ""
-    if tur == "mez":
-        return "Mezuniyet", "Mezuniyet alanı", deger, None, ""
     if anah == "ehliyet":
         return "Belge", "Sürücü belgesi", "Sürücü belgesi: B sınıfı", None, ""
     if anah == "askerlik":
@@ -273,14 +283,15 @@ def oneriler(bilgi, sonuclar):
         for _metin, anah in r.get("eksik_k", []):
             if not anah:
                 continue
-            if anah.startswith("mez:"):  # tüm mezuniyet seçenekleri tek öneride, açılır listeyle
-                mez_sayi[anah[4:]] = mez_sayi.get(anah[4:], 0) + 1
-                anah = "mez"
+            if anah == "mez":  # seçenekler: istenen ve CV'de o düzeyden mezuniyeti olmayan bölümler
+                for x in r["ilan"].get("mezuniyet_alanlari") or []:
+                    if mez.secenek_duzeyi(x) not in bilgi["mezuniyet"]:
+                        mez_sayi[x] = mez_sayi.get(x, 0) + 1
             o = toplanan.setdefault(anah, {"anahtar": anah, "ilanlar": [], "genel": False})
             if r["ilan"]["baslik"] not in o["ilanlar"]:
                 o["ilanlar"].append(r["ilan"]["baslik"])
     # Hiçbir ilan istemese de CV'de olması beklenen bilgiler
-    if not bilgi["askerlik"]:
+    if not bilgi["askerlik"] and bilgi["cinsiyet"] != "Kadın":
         toplanan.setdefault("askerlik", {"anahtar": "askerlik", "ilanlar": [], "genel": True})
     if not bilgi["surucu_belgesi"]:
         toplanan.setdefault("ehliyet", {"anahtar": "ehliyet", "ilanlar": [], "genel": True})
@@ -290,15 +301,13 @@ def oneriler(bilgi, sonuclar):
         o["no"] = i
         if o["anahtar"] == "mez":
             secenek = sorted(mez_sayi, key=lambda x: -mez_sayi[x])
-            o.update(tip="Mezuniyet", baslik="Mezuniyet alanı", ifade=secenek[0], secenekler=secenek, yer_tutucu="")
+            o.update(tip="Mezuniyet", baslik="Mezuniyet alanı", ifade="", secenekler=secenek,
+                     yer_tutucu="— Mezun olduğun bölümü seç —")
         else:
             o["tip"], o["baslik"], o["ifade"], o["secenekler"], o["yer_tutucu"] = _oneri_bilgisi(o["anahtar"])
         if not o["ilanlar"]:
             o["genel"] = True
-    numara = {o["anahtar"]: o["no"] for o in liste}
-    if "mez" in numara:
-        numara.update({"mez:" + x: numara["mez"] for x in mez_sayi})
-    return liste, numara
+    return liste, {o["anahtar"]: o["no"] for o in liste}
 
 
 def tavsiyeler(bilgi, sonuclar, en_cok=5):

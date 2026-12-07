@@ -3,7 +3,7 @@
   <dt>Deneyim</dt><dd>{{ deneyim_etiketi.get(ilan.min_deneyim, 'En az %s yıl' % ilan.min_deneyim) }}</dd>
   <dt>Mezuniyet</dt><dd>{{ ilan.mezuniyet_alanlari | join(', ') if ilan.mezuniyet_alanlari else 'Fark etmez' }}</dd>
   <dt>Sürücü belgesi</dt><dd>{{ 'İsteniyor' if ilan.surucu_belgesi else 'İstenmiyor' }}</dd>
-  <dt>Askerlik</dt><dd>{{ 'Yapılmış veya muaf olmalı' if ilan.askerlik_sarti else 'Şart yok' }}</dd>
+  <dt>Askerlik</dt><dd>{{ 'Yapılmış veya muaf olmalı (erkek adaylar için)' if ilan.askerlik_sarti else 'Şart yok' }}</dd>
   {% if ilan.son_tarih %}<dt>Son başvuru</dt><dd>{{ ilan.son_tarih }}</dd>{% endif %}
 </dl>
 {% if ilan.instagram %}
