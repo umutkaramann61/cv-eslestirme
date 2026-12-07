@@ -14,7 +14,7 @@
 
 <div class="ilan-liste">
 {% for ilan in ilanlar %}
-<details class="ilan-satir">
+<details class="ilan-satir" id="ilan-{{ ilan.id }}">
   <summary>
     <span class="ilan-satir-baslik">
       {% if ilan.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span>{% endif %}
@@ -35,4 +35,12 @@
 <p>Şu anda yayında ilan yok.</p>
 {% endfor %}
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var d = /^#ilan-\d+$/.test(location.hash) && document.querySelector(location.hash);
+    if (d) { d.open = true; d.scrollIntoView(); }
+  })();
+</script>
 {% endblock %}

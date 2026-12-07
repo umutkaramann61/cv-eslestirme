@@ -156,7 +156,8 @@ def kvkk():
 
 @app.route("/")
 def index():
-    return render_template("index.html", ilan_sayisi=len(db.list_jobs()))
+    jobs = db.list_jobs()
+    return render_template("index.html", ilan_sayisi=len(jobs), son=jobs[:3])
 
 
 @app.route("/ilanlar")

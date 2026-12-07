@@ -11,6 +11,8 @@ def kucuk(s):
 
 def kelime_var(metin, kelime):
     """Kelime, bir kelimenin başında geçiyor mu? Kısa kelimeler (≤4 harf) tam kelime olmalı."""
+    # "HMI", "SIEMENS", "TIA" Türkçe küçültmede "hmı", "sıemens", "tıa" olur: ı/i ayrımı yapılmaz
+    metin, kelime = metin.replace("ı", "i"), kelime.replace("ı", "i")
     son = r"(?![a-zçğıöşü0-9])" if len(kelime) <= 4 else ""
     return re.search(r"(?<![a-zçğıöşü0-9])" + re.escape(kelime) + son, metin) is not None
 

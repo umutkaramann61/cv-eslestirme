@@ -1,25 +1,46 @@
 {% extends "base.html" %}
-{% block content %}
-<section class="hero">
-  <h1>Otomasyon ve mekatronik alanında iş arayanlarla işletmeleri buluşturuyoruz</h1>
-  <p>Şu anda <strong>{{ ilan_sayisi }}</strong> yayında ilan var.</p>
-</section>
-
-<div class="secim">
-  <div class="kart secim-kart">
-    <span class="secim-ikon">🔎</span>
-    <h2>İş Arıyorum</h2>
-    <p>CV'ni yükle ya da ilini, mezuniyetini ve deneyimlerini gir; sana uygun ilanları uygunluk puanıyla gör.</p>
+{% block vitrin %}
+<section class="vitrin"><div class="kap vitrin-ic">
+  <div>
+    <span class="rozet">{{ OKUL_ADI }} Kariyer</span>
+    <h1>Becerilerine uygun işi bul</h1>
+    <p>CV'ni yükle; otomasyon, elektrik ve makine alanındaki ilanlardan sana uyanları puanıyla gör.</p>
     <div class="dugmeler">
-      <a class="btn" href="{{ url_for('cv_yukle') }}">CV yükle</a>
-      <a class="btn ikincil" href="{{ url_for('form_doldur') }}">Formu doldur</a>
+      <a class="btn buyuk" href="{{ url_for('cv_yukle') }}">CV'mi yükle</a>
+      <a class="btn buyuk hayalet" href="{{ url_for('form_doldur') }}">Formu doldur</a>
     </div>
   </div>
-  <a class="kart secim-kart" href="{{ url_for('ilan_ver') }}">
-    <span class="secim-ikon">🏭</span>
-    <h2>İşletmeyim, Personel Arıyorum</h2>
-    <p>Aradığın uzmanlık alanlarını ve şartları gir; ilanın onaylandıktan sonra yayına girer.</p>
-    <span class="btn ikincil">İlan ver</span>
-  </a>
+  <svg class="cizim" viewBox="0 0 420 320" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g class="soluk-cizgi" stroke-width="2"><path d="M20 60h70l20 20v50M400 40h-60l-24 24M400 90h-30l-16 16M30 190h40l18-18"/><circle cx="20" cy="60" r="5"/><circle cx="400" cy="40" r="5"/><circle cx="400" cy="90" r="5"/><circle cx="30" cy="190" r="5"/><circle cx="110" cy="134" r="4"/></g>
+  <path d="M20 284h380"/><g><circle cx="225" cy="300" r="9"/><circle cx="275" cy="300" r="9"/><circle cx="325" cy="300" r="9"/><circle cx="375" cy="300" r="9"/></g>
+  <path class="dolgu" d="M70 284v-30h110v30z"/><path class="dolgu" d="M96 254v-34h58v34z"/>
+  <path stroke-width="20" d="M125 206L158 108"/><path stroke-width="16" d="M158 108L262 92"/><path stroke-width="12" d="M262 92L292 160"/>
+  <circle class="eklem" cx="125" cy="208" r="21"/><circle class="eklem" cx="158" cy="108" r="18"/><circle class="eklem" cx="262" cy="92" r="15"/>
+  <path d="M292 162v18M292 180h-18v22M292 180h18v22"/>
+  <g class="vurgu-cizgi"><rect x="270" y="208" width="44" height="44" rx="4" class="kutu-dolgu"/><path d="M282 230l8 8 14-16"/></g>
+  <rect x="340" y="238" width="44" height="44" rx="4"/><path d="M352 260h20"/>
+</svg>
+</div></section>
+{% endblock %}
+{% block content %}
+<ul class="sayilar">
+  <li><b>{{ ilan_sayisi }}</b><span>yayında ilan</span></li>
+  <li><b>{{ S.UZMANLIK_ALANLARI|length }}</b><span>uzmanlık alanı</span></li>
+  <li><b>0 TL</b><span>tamamen ücretsiz</span></li>
+</ul>
+<h2 class="bolum-baslik">Nasıl çalışır?</h2>
+<ol class="yol">
+  <li><b>CV'ni yükle</b><span>CV'n okunur, kaydedilmez.</span></li>
+  <li><b>Puanını gör</b><span>Her ilana ne kadar uyduğun hesaplanır.</span></li>
+  <li><b>Eksiğini tamamla</b><span>CV'nde yazmayanı ekle, başvur.</span></li>
+</ol>
+{% if son %}<div class="baslik-satir"><h2 class="bolum-baslik">Son eklenen ilanlar</h2><a href="{{ url_for('ilanlar') }}">Tümünü gör →</a></div>
+<div class="son-ilanlar">
+{% for ilan in son %}
+  <a class="kart mini" href="{{ url_for('ilanlar') }}#ilan-{{ ilan.id }}"><b>{{ ilan.baslik }}</b><span class="soluk">{{ ilan.firma }}</span>
+    <span class="etiketler">{% if ilan.il %}<span class="etiket">{{ ilan.il }}</span>{% endif %}{% if ilan.calisma_turu %}<span class="etiket alan">{{ ilan.calisma_turu }}</span>{% endif %}</span></a>
+{% endfor %}
 </div>
+{% endif %}
+<aside class="isletme-serit"><div><h2>Personel mi arıyorsunuz?</h2><p>İlanınızı ücretsiz verin, doğru adaylara ulaşın.</p></div><a class="btn buyuk" href="{{ url_for('ilan_ver') }}">İlan ver</a></aside>
 {% endblock %}

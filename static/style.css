@@ -197,3 +197,35 @@ label[hidden] { display: none; }
 
 .kvkk-onay { align-items: flex-start !important; margin: 14px 0; font-weight: 400; }
 .kvkk-onay input { margin-top: 5px; flex: none; }
+
+/* ================= Endüstriyel tasarım ================= */
+.vitrin{overflow:hidden} .vitrin-ic{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;padding-top:52px;padding-bottom:52px}
+.kap{max-width:1040px} .vitrin h1{font-size:clamp(2rem,4.6vw,3.1rem);line-height:1.1;margin:14px 0 14px;letter-spacing:-.02em;text-wrap:balance}
+.vitrin p{font-size:1.1rem;margin:0 0 24px;max-width:46ch} .cizim{width:100%;height:auto}
+.rozet{display:inline-block;font-size:.85rem;font-weight:600;padding:5px 12px;border-radius:99px}
+.btn.buyuk{padding:14px 24px;font-size:1.05rem} .sayilar,.yol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sayilar li{display:flex;align-items:baseline;gap:10px;justify-content:center;padding:18px} .sayilar b{font-size:1.9rem;font-variant-numeric:tabular-nums} .sayilar span{color:var(--soluk)}
+.bolum-baslik{font-size:1.45rem;margin:36px 0 16px} .yol{counter-reset:a} .yol li{counter-increment:a;padding:22px;display:flex;flex-direction:column;gap:4px;background:var(--kart)} .yol li::before{content:counter(a);width:40px;height:40px;display:grid;place-items:center;font-weight:800;margin-bottom:8px} .yol b{font-size:1.08rem} .yol span{color:var(--soluk)}
+.son-ilanlar{display:grid;grid-template-columns:repeat(3,1fr);gap:16px} .mini{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--yazi);margin:0} .mini .etiketler{margin-top:auto;padding-top:8px}
+.isletme-serit{margin:40px 0 12px;padding:30px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap} .isletme-serit h2{margin:0 0 4px;font-size:1.4rem} .isletme-serit p{margin:0}
+.baslik-satir .bolum-baslik{margin-bottom:16px} main.kap{padding-top:26px}
+@media(max-width:720px){.vitrin-ic{grid-template-columns:1fr;padding-top:32px;padding-bottom:28px}.cizim{max-width:300px;margin:0 auto}.sayilar,.yol,.son-ilanlar{grid-template-columns:1fr}.sayilar{gap:0}.sayilar li{padding:8px;justify-content:flex-start}}
+:root{--bg:#eef1f5;--kart:#fff;--yazi:#14202f;--soluk:#56657a;--cizgi:#d5dce6;--ana:#14508f;--ana-koyu:#0e3c6e;--ana-acik:#e3edf8;--vurgu:#f58a1f}
+.ust{background:#0c1a2e;border:0} .ust .logo,.ust nav a{color:#fff} .ust .logo small{color:#93a6bf} .ust .logo-ikon{color:var(--vurgu)}
+.vitrin{color:#fff;background:linear-gradient(180deg,#0c1a2e,#12294a);position:relative} .vitrin::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:34px 34px} .vitrin-ic{position:relative} .vitrin p{color:#c3d0e2}
+.rozet{background:rgba(245,138,31,.16);color:#ffb469} .cizim{color:#dbe6f4} .soluk-cizgi{stroke:#4d6b94} .eklem{fill:#12294a;stroke:var(--vurgu)} .dolgu{fill:#1b3a66} .vurgu-cizgi{stroke:var(--vurgu)}
+.btn:not(.ikincil):not(.hayalet){background:var(--vurgu);color:#1b1204} .btn:not(.ikincil):not(.hayalet):hover{background:#ffa043} .hayalet{background:transparent;border:1.5px solid #6d86a8;color:#fff} .hayalet:hover{background:rgba(255,255,255,.1)}
+.btn,.kart,.yol li,.sayilar,.isletme-serit{border-radius:8px} .sayilar{background:var(--kart);border:1px solid var(--cizgi);border-top:4px solid var(--vurgu)} .sayilar b{color:var(--ana)}
+.yol li{border:1px solid var(--cizgi)} .yol li::before{background:#0c1a2e;color:var(--vurgu);border-radius:6px} .mini{border-top:4px solid var(--ana)} .sonuc{border-left:5px solid var(--ana)}
+.isletme-serit{background:#0c1a2e;color:#fff} .isletme-serit p{color:#c3d0e2} .etiket{border-radius:5px}
+:root { color-scheme: light dark; }
+.baslik-satir { align-items: baseline; }
+.sonuc, .kart.form, .cv-kutu { border-left: 5px solid var(--ana); }
+.kart.sonuc + .kart.sonuc { margin-top: 0; }
+:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0a1321; --kart: #111e33; --yazi: #e7edf6; --soluk: #9fb0c8; --cizgi: #26374f; --ana: #86b7f2; --ana-koyu: #a9ccf6; --ana-acik: #172b49;
+          --yesil: #5ccf97; --sari: #f0b84a; --kirmizi: #f58a8a; }
+  .ust { border-bottom: 1px solid #22334d; }
+  .yol li::before, .isletme-serit { background: #172b49; }
+}
