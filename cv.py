@@ -243,6 +243,10 @@ def puanla(bilgi, job):
         il = 0
 
     toplam = int(round(uzmanlik + kelime + sure + mezuniyet + belge + il))
+    duzey = mez.yetmeyen_duzey(job, bilgi["mezuniyet"])
+    if duzey:
+        toplam = min(toplam, mez.DUZEY_TAVANI)
+        eksik.insert(0, (f"Eğitim düzeyi: en az {mez.DUZEY_ADI[duzey]} isteniyor", None))
     eksik_k = [e if isinstance(e, tuple) else (e, None) for e in eksik]
     return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen,
             "eksik": [e[0] for e in eksik_k], "eksik_k": eksik_k}

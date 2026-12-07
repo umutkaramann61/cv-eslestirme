@@ -58,6 +58,24 @@ def secenek_duzeyi(secenek):
     return None if secenek == "Diğer" else "lisans"
 
 
+DUZEY_ADI = {"lise": "lise", "onlisans": "önlisans", "lisans": "lisans"}
+DUZEY_TAVANI = 40  # eğitim düzeyi yetmeyen adayın alabileceği en yüksek puan
+
+
+def yetmeyen_duzey(job, kisi_duzeyleri):
+    """Kişinin en yüksek eğitimi ilanın istediği en düşük düzeyin altındaysa o düzey, değilse None.
+    Kişinin mezuniyeti bilinmiyorsa karar verilmez."""
+    sira = [DUZEYLER.index(d) for d in kisi_duzeyleri if d in DUZEYLER]
+    if not sira:
+        return None
+    secenekler = job.get("mezuniyet_alanlari") or []
+    istenen = [] if "Diğer" in secenekler else [DUZEYLER.index(secenek_duzeyi(x)) for x in secenekler if secenek_duzeyi(x)]
+    en_az = min(istenen, default=0)
+    if "öğretmen" in _kucuk(job.get("baslik")):  # öğretmenlik için en az önlisans gerekir
+        en_az = max(en_az, DUZEYLER.index("onlisans"))
+    return DUZEYLER[en_az] if max(sira) < en_az else None
+
+
 def _kucuk(s):
     return (s or "").replace("İ", "i").replace("I", "ı").lower()
 

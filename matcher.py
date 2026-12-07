@@ -11,6 +11,7 @@ Filtreler: il aynı olmalı; iş arayan sektör seçtiyse sektör aynı olmalı 
 from datetime import date
 
 import anahtar
+import mezuniyet as mezun
 from secenekler import ASKERLIK_UYGUN, MAKS_DENEYIM
 
 
@@ -165,6 +166,10 @@ def score(seeker, job):
         ilce = 0
 
     toplam = int(round(uzmanlik + sure + mezuniyet + belge + ilce))
+    duzey = mezun.yetmeyen_duzey(job, [mezun.secenek_duzeyi(seeker["mezuniyet"])] if seeker["mezuniyet"] else [])
+    if duzey:
+        toplam = min(toplam, mezun.DUZEY_TAVANI)
+        eksik.insert(0, f"Eğitim düzeyi: en az {mezun.DUZEY_ADI[duzey]} isteniyor")
     return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen, "eksik": eksik}
 
 
