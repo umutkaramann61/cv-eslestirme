@@ -130,3 +130,14 @@ stajyer, eleman, #işilanı…" gibi kelimeler geçen gönderiler siteye **"Onay
 Anahtar 60 gün geçerlidir; site onu 30 günde bir kendiliğinden yeniler. Bir sorun olursa
 yönetim sayfasındaki Instagram kutusunda hata mesajı görünür; yeni anahtar alıp Render'a girmeniz yeterlidir.
 Aranan kelimeler `IG_ANAHTAR_KELIMELER`, kontrol sıklığı `IG_KONTROL_DAKIKA` ayarıyla değiştirilebilir.
+
+---
+
+## 7. KVKK sayfası ve uyanık tutma
+
+- **/kvkk** sayfası taslaktır. Okul idaresi onaylayınca Render → Environment'a şunları girin:
+  `KVKK_SORUMLU` (okulun resmî adı ve adresi), `KVKK_ILETISIM`, `KVKK_HUKUKI_SEBEP` ve son olarak `KVKK_ONAYLI` = `1`
+  ("Taslak" uyarısı kalkar).
+- Site uyumamak için 10 dakikada bir kendine istek atar. Bu, ayda en fazla 744 saat kullanır; Render'ın ücretsiz sınırı
+  750 saattir. Aynı Render hesabında **ikinci bir ücretsiz site açarsanız** sınır aşılır: o zaman `UYANIK_TUT` = `0` yapın.
+- Uzmanlık alanı seçilmemiş ilanlarda aranan uzmanlık, ilan başlığı ve metninden çıkarılır.

@@ -26,6 +26,7 @@
 </main>
 <footer class="alt kap">
   İş arayan bilgileri kaydedilmez; yalnızca eşleştirme için anlık olarak işlenir.
+  · <a href="{{ url_for('kvkk') }}">Kişisel verilerin korunması</a>
   {% if not is_admin %}· <a href="{{ url_for('admin_login') }}">Yönetici girişi</a>{% endif %}
 </footer>
 <script>

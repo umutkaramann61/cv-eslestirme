@@ -119,6 +119,17 @@ def uzmanlik_bul(m):
     return alanlar, markalar
 
 
+def ilan_uzmanliklari(job):
+    """İlanın aradığı uzmanlıklar; işletme seçmediyse ilan başlığı ve metninden çıkarılır."""
+    if job.get("uzmanliklar"):
+        return job["uzmanliklar"]
+    baslik = kucuk(job.get("baslik", ""))
+    alanlar = uzmanlik_bul(baslik + "\n" + kucuk(job.get("ilan_detayi", "")))[0]
+    if "öğretmen" in baslik and "Teknik Eğitim / Öğretmenlik" not in alanlar:
+        alanlar.append("Teknik Eğitim / Öğretmenlik")
+    return alanlar
+
+
 # Türkiye'deki sürücü belgesi sınıfları (uzundan kısaya: önce "be", sonra "b" eşleşsin)
 _SINIF = r"(?:c1e|d1e|a1|a2|b1|be|c1|ce|d1|de|m|a|b|c|d|f|g)"
 _AYRAC = r"\s*(?:,|/|-|–|\+|&|ve|and)\s*"

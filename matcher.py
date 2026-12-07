@@ -10,6 +10,7 @@ Filtreler: il aynı olmalı; iş arayan sektör seçtiyse sektör aynı olmalı 
 """
 from datetime import date
 
+import anahtar
 from secenekler import ASKERLIK_UYGUN, MAKS_DENEYIM
 
 
@@ -86,7 +87,7 @@ def score(seeker, job):
             deneyim_marka.setdefault(alan, set()).update(d["markalar"])
 
     # 1) Uzmanlık (45)
-    istenen = job.get("uzmanliklar") or []
+    istenen = anahtar.ilan_uzmanliklari(job)
     if istenen:
         puan_alan = 0.0
         for alan in istenen:
@@ -107,7 +108,7 @@ def score(seeker, job):
                 eksik.append(alan)
         uzmanlik = 45 * puan_alan / len(istenen)
     else:
-        uzmanlik = 45
+        uzmanlik = 22  # ilanda uzmanlık belli değil: ne tam puan ne sıfır
 
     # 2) Deneyim süresi (20)
     # Aynı işteki birden fazla alan süreyi katlamasın: ilgili alanı içeren işlerin süresi bir kez sayılır

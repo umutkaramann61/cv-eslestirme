@@ -6,6 +6,9 @@ import json
 import os
 import re
 import secrets
+import threading
+import time
+import urllib.request
 from functools import wraps
 
 from flask import (Flask, Response, abort, flash, redirect, render_template,
@@ -50,7 +53,7 @@ def inject_globals():
 @app.before_request
 def instagram_kontrol():
     # Süresi geldiyse Instagram'daki yeni ilan gönderilerini arka planda çek
-    if request.method == "GET" and not request.path.startswith("/static"):
+    if request.method == "GET" and not request.path.startswith(("/static", "/saglik")):
         try:
             instagram.arka_planda_kontrol()
         except Exception:
@@ -120,7 +123,36 @@ def validate_job(form):
     return hatalar
 
 
+# ---------------------------------------------------------------- uyanık tutma
+@app.route("/saglik")
+def saglik():
+    """Sitenin çalıştığını gösterir. Veritabanına bilerek dokunmaz (Neon'un ücretsiz süresi harcanmasın)."""
+    return Response("ok", mimetype="text/plain", headers={"Cache-Control": "no-store"})
+
+
+def _uyanik_tut(adres):
+    """Render ücretsiz planda 15 dk ziyaret gelmezse siteyi uyutur; 10 dakikada bir kendine istek atar."""
+    while True:
+        time.sleep(600)
+        try:
+            urllib.request.urlopen(adres + "/saglik", timeout=30).close()
+        except Exception:
+            pass
+
+
+# RENDER_EXTERNAL_URL'yi Render kendisi tanımlar. Kapatmak için: UYANIK_TUT=0
+if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("UYANIK_TUT", "1") != "0":
+    threading.Thread(target=_uyanik_tut, args=(os.environ["RENDER_EXTERNAL_URL"].rstrip("/"),), daemon=True).start()
+
+
 # ---------------------------------------------------------------- herkese açık
+@app.route("/kvkk")
+def kvkk():
+    e = os.environ.get
+    return render_template("kvkk.html", kvkk_onayli=e("KVKK_ONAYLI") == "1", kvkk_sorumlu=e("KVKK_SORUMLU", ""),
+                           kvkk_iletisim=e("KVKK_ILETISIM", ""), kvkk_hukuki=e("KVKK_HUKUKI_SEBEP", ""))
+
+
 @app.route("/")
 def index():
     return render_template("index.html", ilan_sayisi=len(db.list_jobs()))

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Kişisel Verilerin Korunması{% endblock %}
+{% block content %}
+<article class="kart metin-sayfa">
+  <h1>Kişisel Verilerin Korunması – Aydınlatma Metni</h1>
+  {% if not kvkk_onayli %}
+  <p class="uyari bilgi"><b>Taslak:</b> Bu metin henüz okul idaresi tarafından onaylanmamıştır. Sitenin verileri nasıl işlediğini bilgilendirme amacıyla anlatır.</p>
+  {% endif %}
+  <p>Bu sayfa, {{ SITE_ADI }} sitesini kullanırken hangi bilgilerinin neden işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında açıklar.</p>
+
+  <h2>Veri sorumlusu</h2>
+  <p>{% if kvkk_sorumlu %}{{ kvkk_sorumlu }}{% else %}Okul idaresinin onayıyla bu bölüme yazılacaktır.{% endif %}
+    {% if kvkk_iletisim %}<br>İletişim: {{ kvkk_iletisim }}{% endif %}</p>
+
+  <h2>İş arıyorsan</h2>
+  <ul>
+    <li><b>Hangi bilgiler:</b> Yüklediğin CV'nin içeriği ya da formda seçtiklerin (il, mezuniyet, deneyim, sürücü belgesi, cinsiyet, askerlik).</li>
+    <li><b>Neden:</b> Sana uygun ilanları bulmak ve istersen CV'ne senin seçtiğin bilgileri eklemek için. Cinsiyet yalnızca askerlik bilgisinin gerekip gerekmediğini anlamak için sorulur.</li>
+    <li><b>Saklanıyor mu:</b> Hayır. CV'n ve form bilgilerin veritabanına kaydedilmez; işlem bitince silinir. Güncellenen CV yalnızca senin tarayıcına gönderilir.</li>
+    <li><b>Kimler görüyor:</b> Bilgilerin işletmelere gönderilmez. Bir ilana başvurursan başvuruyu işletmeye sen yaparsın.</li>
+    <li><b>Puan ne demek:</b> Uygunluk puanı otomatik hesaplanır ve yalnızca yol gösterir; hakkında bir karar verilmez.</li>
+  </ul>
+  <p>CV'nde sağlık, din, sendika üyeliği gibi özel nitelikli bilgiler ve T.C. kimlik numarası bulunmasına gerek yoktur; yüklemeden önce çıkarmanı öneririz. 18 yaşından küçüksen siteyi velinin bilgisiyle kullan.</p>
+
+  <h2>İşletme olarak ilan veriyorsanız</h2>
+  <ul>
+    <li><b>Hangi bilgiler:</b> Firma adı, yetkili/iletişim bilgisi, ilan içeriği ve başvuru yolu.</li>
+    <li><b>Neden:</b> İlanı kontrol etmek, gerekirse size ulaşmak ve yayınlamak için.</li>
+    <li><b>Kimler görüyor:</b> İlan içeriği ve başvuru yolu yayınlandığında herkese açıktır. "İletişim" alanını yalnızca site yöneticisi görür.</li>
+    <li><b>Ne kadar saklanıyor:</b> Yönetici silene kadar. İlanınızın silinmesini isteyebilirsiniz.</li>
+  </ul>
+
+  <h2>Verilerin bulunduğu yer</h2>
+  <p>Site Render, ilan veritabanı Neon altyapısında çalışır; bu hizmetlerin sunucuları yurt dışındadır. Bu nedenle CV'n işlenirken ve ilan bilgileri saklanırken yurt dışındaki sunucular kullanılır. Altyapı sağlayıcısı, güvenlik için IP adresi gibi teknik bağlantı kayıtlarını kısa süre tutabilir.</p>
+
+  <h2>Çerezler</h2>
+  <p>Site yalnızca formların güvenli çalışması için gerekli bir oturum çerezi kullanır; reklam veya izleme çerezi yoktur. Instagram gönderisi içeren ilanlarda Instagram kendi çerezlerini kullanabilir.</p>
+
+  <h2>Hukuki sebep</h2>
+  <p>{% if kvkk_hukuki %}{{ kvkk_hukuki }}{% else %}İşlemenin ve yurt dışında işlemenin KVKK'daki hukuki dayanağı, okul idaresinin onayıyla bu bölüme yazılacaktır.{% endif %}</p>
+
+  <h2>Hakların</h2>
+  <p>KVKK'nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zararın giderilmesini isteme hakların vardır. Bunun için veri sorumlusuna başvurabilirsin.</p>
+</article>
+{% endblock %}

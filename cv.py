@@ -156,7 +156,7 @@ def puanla(bilgi, job):
     eslesen, eksik = [], []
     cv_alan = set(bilgi["uzmanliklar"])
 
-    istenen = job.get("uzmanliklar") or []
+    istenen = anahtar.ilan_uzmanliklari(job)
     if istenen:
         p = 0.0
         for alan in istenen:
@@ -178,7 +178,8 @@ def puanla(bilgi, job):
                 eksik.append((alan, "u:" + alan))
         uzmanlik = 45 * p / len(istenen)
     else:
-        uzmanlik = 45
+        # İlanda uzmanlık belli değil: ilan metniyle CV'nin ortak kelimelerine göre (en fazla 45)
+        uzmanlik = 3 * _kelime_puani(job, bilgi["metin"])[0]
 
     isteneb = ilan_becerileri(job)
     if isteneb:

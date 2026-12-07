@@ -187,3 +187,7 @@ span.ek-detay[hidden] { display: none; }
 label[hidden] { display: none; }
 .cv-kutu .ikili { margin-top: 4px; }
 .cv-kutu .ikili .dar-alan { max-width: none; }
+
+.metin-sayfa { max-width: 760px; }
+.metin-sayfa h2 { font-size: 1.1rem; margin: 22px 0 6px; }
+.metin-sayfa li { margin: 5px 0; }
