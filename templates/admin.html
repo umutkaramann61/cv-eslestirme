@@ -10,6 +10,9 @@
 </div>
 {% if bekleyen %}<div class="uyari bilgi"><b>{{ bekleyen }}</b> ilan onay bekliyor. İncelemek için "Düzenle"ye, yayına almak için "Onayla"ya basın.</div>{% endif %}
 
+{% set dolan = ilanlar | selectattr('durum', 'equalto', 'yayinda') | selectattr('kalan') | selectattr('kalan', 'lt', 0) | list | length %}
+{% if dolan %}<div class="uyari hata"><b>{{ dolan }}</b> ilanın süresi doldu ve öğrencilere gösterilmiyor. Hâlâ geçerliyse süresini uzatın ya da "Düzenle" ile yeni son başvuru tarihi girin.</div>{% endif %}
+<p class="soluk">Son başvuru tarihi girilmeyen ilanlar {{ sure }} gün sonra kendiliğinden yayından kalkar.</p>
 <div class="tablo-kap">
 <table class="tablo">
   <thead><tr><th>İlan</th><th>Konum</th><th>Gönderim</th><th>Durum</th><th></th></tr></thead>
@@ -19,7 +22,8 @@
     <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span></td>
     <td>{{ i.il }}{% if i.ilce %} / {{ i.ilce }}{% endif %}</td>
     <td>{{ i.olusturma }}</td>
-    <td>{% if i.durum == 'yayinda' %}<span class="cip var">Yayında</span>
+    <td>{% if i.durum == 'yayinda' and i.kalan is not none and i.kalan < 0 %}<span class="cip yok">Süresi doldu</span>
+        {% elif i.durum == 'yayinda' %}<span class="cip var">Yayında</span>{% if i.kalan is not none and i.kalan <= 14 %}<br><small class="soluk">{{ i.kalan }} gün kaldı</small>{% endif %}
         {% elif i.durum == 'bekliyor' %}<span class="cip bekle">Onay bekliyor</span>
         {% else %}<span class="cip yok">Pasif</span>{% endif %}</td>
     <td class="islem">
@@ -27,6 +31,9 @@
       <form method="post" action="{{ url_for('ilan_durum', job_id=i.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="durum" value="yayinda"><button class="link-btn yesil">Onayla</button></form>
       {% else %}
       <form method="post" action="{{ url_for('ilan_durum', job_id=i.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="durum" value="pasif"><button class="link-btn gri">Yayından kaldır</button></form>
+      {% endif %}
+      {% if i.durum == 'yayinda' and not i.son_tarih and i.kalan is not none and i.kalan <= 14 %}
+      <form method="post" action="{{ url_for('ilan_durum', job_id=i.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="durum" value="yayinda"><button class="link-btn yesil">{{ sure }} gün uzat</button></form>
       {% endif %}
       <a href="{{ url_for('ilan_duzenle', job_id=i.id) }}">Düzenle</a>
       <form method="post" action="{{ url_for('ilan_sil', job_id=i.id) }}" onsubmit="return confirm('Bu ilan silinsin mi?')">

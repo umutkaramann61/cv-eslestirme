@@ -141,3 +141,7 @@ Aranan kelimeler `IG_ANAHTAR_KELIMELER`, kontrol sıklığı `IG_KONTROL_DAKIKA`
 - Site uyumamak için 10 dakikada bir kendine istek atar. Bu, ayda en fazla 744 saat kullanır; Render'ın ücretsiz sınırı
   750 saattir. Aynı Render hesabında **ikinci bir ücretsiz site açarsanız** sınır aşılır: o zaman `UYANIK_TUT` = `0` yapın.
 - Uzmanlık alanı seçilmemiş ilanlarda aranan uzmanlık, ilan başlığı ve metninden çıkarılır.
+
+## 8. İlan süresi ve yönetici girişi
+- Son başvuru tarihi girilmeyen ilan 90 gün sonra gizlenir (silinmez); yönetim sayfasında "90 gün uzat" ile geri gelir. Süre: `ILAN_SURE_GUN`.
+- Yönetici şifresi aynı yerden 5 kez yanlış girilirse giriş 15 dakika kilitlenir.

@@ -338,16 +338,47 @@ def _form_as_job(form):
 
 
 # ---------------------------------------------------------------- yönetici
+KILIT_DENEME, KILIT_SANIYE = 5, 15 * 60
+_hatali_girisler = {}  # adres -> hatalı deneme zamanları (bellekte; site yeniden başlayınca sıfırlanır)
+
+
+def _istemci():
+    # Render, Cloudflare arkasında çalışır: gerçek adresi bu başlık verir (ziyaretçi değiştiremez)
+    return request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+
+
+def _kilit_kalan(adres):
+    """Bu adres kilitliyse kalan saniye, değilse 0."""
+    simdi = time.time()
+    zamanlar = [z for z in _hatali_girisler.get(adres, []) if simdi - z < KILIT_SANIYE]
+    if zamanlar:
+        _hatali_girisler[adres] = zamanlar
+    else:
+        _hatali_girisler.pop(adres, None)
+    return int(zamanlar[-1] + KILIT_SANIYE - simdi) + 1 if len(zamanlar) >= KILIT_DENEME else 0
+
+
 @app.route("/yonetim/giris", methods=["GET", "POST"])
 def admin_login():
     if not ADMIN_PASSWORD:
         return render_template("admin_login.html", kapali=True)
     if request.method == "POST":
         check_csrf()
-        if hmac.compare_digest(request.form.get("sifre", ""), ADMIN_PASSWORD):
+        adres = _istemci()
+        kalan = _kilit_kalan(adres)
+        if kalan:
+            flash(f"Çok fazla hatalı deneme yapıldı. {kalan // 60 + 1} dakika sonra tekrar deneyin.", "hata")
+            return render_template("admin_login.html", kapali=False), 429
+        if hmac.compare_digest(request.form.get("sifre", "").encode(), ADMIN_PASSWORD.encode()):
+            _hatali_girisler.pop(adres, None)
             session["admin"] = True
             return redirect(url_for("admin"))
-        flash("Şifre hatalı.", "hata")
+        if len(_hatali_girisler) > 5000:  # bellek şişmesin
+            _hatali_girisler.clear()
+        _hatali_girisler.setdefault(adres, []).append(time.time())
+        hak = KILIT_DENEME - len(_hatali_girisler[adres])
+        flash(f"Şifre hatalı. {hak} deneme hakkınız kaldı." if hak > 0
+              else "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin.", "hata")
     return render_template("admin_login.html", kapali=False)
 
 
@@ -365,7 +396,9 @@ def admin():
     sira = {"bekliyor": 0, "yayinda": 1, "pasif": 2}
     jobs.sort(key=lambda j: (sira.get(j["durum"], 3), -j["id"]))
     bekleyen = sum(1 for j in jobs if j["durum"] == "bekliyor")
-    return render_template("admin.html", ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum())
+    for j in jobs:
+        j["kalan"] = db.kalan_gun(j)
+    return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum())
 
 
 @app.route("/yonetim/instagram/cek", methods=["POST"])
@@ -425,7 +458,7 @@ def ilan_durum(job_id):
     check_csrf()
     durum = request.form.get("durum", "")
     db.set_status(job_id, durum)
-    flash({"yayinda": "İlan yayına alındı.", "pasif": "İlan yayından kaldırıldı."}.get(durum, "Güncellendi."), "basari")
+    flash({"yayinda": f"İlan yayında (son başvuru tarihi yoksa {db.ILAN_SURE_GUN} gün).", "pasif": "İlan yayından kaldırıldı."}.get(durum, "Güncellendi."), "basari")
     return redirect(url_for("admin"))
 
 

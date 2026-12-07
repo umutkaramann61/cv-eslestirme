@@ -8,13 +8,14 @@
 import json
 import os
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DATA_DIR = os.environ.get("DATA_DIR", os.path.join(BASE_DIR, "data"))
 SQLITE_PATH = os.path.join(DATA_DIR, "ilanlar.db")
 TABLE = "isletme_ilanlari"
+ILAN_SURE_GUN = int(os.environ.get("ILAN_SURE_GUN", "90"))  # son başvuru tarihi girilmeyen ilanın yayında kalma süresi
 
 # (alan adı, liste mi?)
 FIELDS = [
@@ -77,6 +78,8 @@ def init_db(seed_file=None):
             "SELECT column_name FROM information_schema.columns WHERE table_name = ?", (TABLE,), fetch="all")}
     else:
         mevcut = {r["name"] for r in _run(f"PRAGMA table_info({TABLE})", fetch="all")}
+    if "yayin_tarihi" not in mevcut:
+        _run(f"ALTER TABLE {TABLE} ADD COLUMN yayin_tarihi TEXT DEFAULT ''")
     for n in NAMES:
         if n not in mevcut:
             tip = "INTEGER DEFAULT 0" if n in ("min_deneyim", "surucu_belgesi", "askerlik_sarti") else "TEXT DEFAULT ''"
@@ -132,10 +135,11 @@ def add_job(data, durum=None):
     d = _clean(data)
     if durum:
         d["durum"] = durum
-    cols = ", ".join(NAMES + ["olusturma"])
-    marks = ", ".join(["?"] * (len(NAMES) + 1))
+    cols = ", ".join(NAMES + ["olusturma", "yayin_tarihi"])
+    marks = ", ".join(["?"] * (len(NAMES) + 2))
+    bugun = date.today().isoformat()
     _run(f"INSERT INTO {TABLE} ({cols}) VALUES ({marks})",
-         [d[n] for n in NAMES] + [date.today().isoformat()])
+         [d[n] for n in NAMES] + [bugun, bugun if d["durum"] == "yayinda" else ""])
 
 
 def update_job(job_id, data):
@@ -147,6 +151,8 @@ def update_job(job_id, data):
 def set_status(job_id, durum):
     if durum in DURUMLAR:
         _run(f"UPDATE {TABLE} SET durum = ? WHERE id = ?", (durum, job_id))
+    if durum == "yayinda":  # onaylanınca ya da uzatılınca süre baştan başlar
+        _run(f"UPDATE {TABLE} SET yayin_tarihi = ? WHERE id = ?", (date.today().isoformat(), job_id))
 
 
 def delete_job(job_id):
@@ -157,6 +163,18 @@ def get_job(job_id):
     return _decode(_run(f"SELECT * FROM {TABLE} WHERE id = ?", (job_id,), fetch="one"))
 
 
+def kalan_gun(job):
+    """İlanın yayında kalacağı gün sayısı (negatifse süresi dolmuş); tarih okunamazsa None."""
+    try:
+        if job.get("son_tarih"):
+            bitis = date.fromisoformat(job["son_tarih"])
+        else:
+            bitis = date.fromisoformat(job.get("yayin_tarihi") or job.get("olusturma") or "") + timedelta(days=ILAN_SURE_GUN)
+    except ValueError:
+        return None
+    return (bitis - date.today()).days
+
+
 def list_jobs(only_published=True):
     sql = f"SELECT * FROM {TABLE}"
     if only_published:
@@ -164,8 +182,7 @@ def list_jobs(only_published=True):
     sql += " ORDER BY id DESC"
     jobs = [_decode(j) for j in _run(sql, fetch="all")]
     if only_published:
-        today = date.today().isoformat()
-        jobs = [j for j in jobs if not j.get("son_tarih") or j["son_tarih"] >= today]
+        jobs = [j for j in jobs if (kalan_gun(j) or 0) >= 0]
     return jobs
 
 

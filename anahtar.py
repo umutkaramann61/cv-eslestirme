@@ -99,18 +99,40 @@ UZMANLIK_IFADE = {
 }
 
 
+_ADRES = re.compile(r"adres|ikamet|yaşadığ|oturduğ|konum|lokasyon|şehir|address|location")
+_BASKA_YER = re.compile(r"üniversite|university|fakülte|lise|mtal|myo|yüksekokul|okul|doğum|askerlik|ehliyet|"
+                        r"referans|a\.ş|ltd|san\. |(?:19|20)\d{2}\s*[-–—]")
+
+
 def il_ilce_bul(m):
-    """Küçük harfli metinden il/ilçe tahmini."""
-    il, ilce = "", ""
-    for x in S.ILLER:
-        if kelime_var(m, kucuk(x)):
-            il = x
-            break
-    for i, ilceler in S.ILCELER.items():
-        for x in ilceler:
-            if kelime_var(m, kucuk(x)):
-                return il or i, x
-    return il, ilce
+    """Küçük harfli metinden yaşanılan il/ilçe. Adres satırı ve metnin başı öncelikli;
+    okul, doğum yeri ve iş deneyimi satırlarındaki iller ancak başka bilgi yoksa sayılır."""
+    en_iyi = None  # (puan, il, ilçe)
+    satirlar = [x.strip() for x in m.splitlines() if x.strip()]
+    for i, satir in enumerate(satirlar):
+        iller = sorted((satir.find(kucuk(x)), x) for x in S.ILLER if kelime_var(satir, kucuk(x)))
+        ilceler = [(il, x) for il, liste in S.ILCELER.items() for x in liste if kelime_var(satir, kucuk(x))]
+        if not iller and not ilceler:
+            continue
+        il, ilce = (iller[0][1] if iller else ilceler[0][0]), ""
+        for x_il, x in ilceler:  # satırda ilçesiyle birlikte yazılan il daha güvenilir
+            if not iller or x_il in [y for _, y in iller]:
+                il, ilce = x_il, x
+                break
+        puan = 0
+        if _ADRES.search(satir) or (i and len(satirlar[i - 1]) < 25 and _ADRES.search(satirlar[i - 1])):
+            puan += 10
+        if iller and ilce:
+            puan += 6
+        if i < 8:
+            puan += 4
+        if not iller:
+            puan -= 3 if i else 8  # yalnız ilçe adı; ilk satır genelde ad-soyaddır ("Fatih …")
+        if _BASKA_YER.search(satir):
+            puan -= 12
+        if en_iyi is None or puan > en_iyi[0]:
+            en_iyi = (puan, il, ilce)
+    return en_iyi[1:] if en_iyi else ("", "")
 
 
 def uzmanlik_bul(m):
