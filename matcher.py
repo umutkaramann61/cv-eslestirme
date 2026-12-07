@@ -12,7 +12,7 @@ from datetime import date
 
 import anahtar
 import mezuniyet as mezun
-from secenekler import ASKERLIK_UYGUN, MAKS_DENEYIM
+from secenekler import ASKERLIK_UYGUN, MAKS_DENEYIM, UYGUNLUK_SINIRI
 
 
 def _months(giris, cikis):
@@ -170,7 +170,10 @@ def score(seeker, job):
     if duzey:
         toplam = min(toplam, mezun.DUZEY_TAVANI)
         eksik.insert(0, f"Eğitim düzeyi: en az {mezun.DUZEY_ADI[duzey]} isteniyor")
-    return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen, "eksik": eksik}
+    skor = max(0, min(100, toplam))
+    ortak_var = not istenen or bool(set(istenen) & set(deneyim_ay))
+    return {"ilan": job, "skor": skor, "eslesen": eslesen, "eksik": eksik,  # deneyimsiz adayda ortak alan aranmaz
+            "uygun": not duzey and skor >= UYGUNLUK_SINIRI and (ortak_var or not deneyim_ay)}
 
 
 def match(seeker, jobs):

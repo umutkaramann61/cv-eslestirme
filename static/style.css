@@ -191,3 +191,6 @@ label[hidden] { display: none; }
 .metin-sayfa { max-width: 760px; }
 .metin-sayfa h2 { font-size: 1.1rem; margin: 22px 0 6px; }
 .metin-sayfa li { margin: 5px 0; }
+
+.diger-ilanlar > summary { padding: 14px 16px; background: var(--kart); border: 1px dashed var(--cizgi); border-radius: 12px; font-weight: 500; }
+.diger-ilanlar[open] > summary { margin-bottom: 14px; }

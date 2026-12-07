@@ -80,3 +80,6 @@ ASKERLIK_UYGUN = {"Yapıldı", "Muaf", "Yükümlü değil"}
 
 # Cinsiyet yalnızca askerlik sorusu için kullanılır (puanlamaya başka etkisi yoktur, kaydedilmez)
 CINSIYETLER = ["Kadın", "Erkek", "Belirtmek istemiyorum"]
+
+# Sonuç sayfasında "uygun" sayılmak için en düşük puan; altındakiler kapalı listede gösterilir
+UYGUNLUK_SINIRI = 40

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Sonuçlar{% endblock %}
 {% block content %}
+{% set uygunlar = sonuclar | selectattr('uygun') | list %}
+{% set digerleri = sonuclar | rejectattr('uygun') | list %}
 <div class="baslik-satir">
-  <h1>Sana uygun ilanlar ({{ sonuclar|length }})</h1>
+  <h1>Sana uygun ilanlar ({{ uygunlar|length }})</h1>
   <a class="btn ikincil" href="javascript:history.back()">Bilgilerimi değiştir</a>
 </div>
 {% if cv_bilgi %}
@@ -86,43 +88,24 @@
 {% endif %}
 {% endif %}
 
-{% for r in sonuclar %}
-{% set ilan = r.ilan %}
-{% set renk = 'yuksek' if r.skor >= 70 else ('orta' if r.skor >= 40 else 'dusuk') %}
-<article class="kart sonuc">
-  <div class="skor {{ renk }}"><span>{{ r.skor }}</span><small>/100</small>
-    {% set ex = onceki.get(ilan.id) if onceki else none %}
-    {% if ex is not none and r.skor != ex %}<em class="fark {{ 'arti' if r.skor > ex else 'eksi' }}">{{ '+' if r.skor > ex }}{{ r.skor - ex }}</em>{% endif %}</div>
-  <div class="sonuc-ic">
-    {% include "_ilan_ozet.html" %}
-    <div class="cubuk"><div class="dolu {{ renk }}" style="width: {{ r.skor }}%"></div></div>
-    <div class="beceriler">
-      {% if r.eslesen %}<div><b>✓ Uygun:</b> {% for s in r.eslesen %}<span class="cip var">{{ s }}</span>{% endfor %}</div>{% endif %}
-      {% if r.eksik %}<div><b>✗ Eksik:</b>
-        {% if oneri_no %}
-          {% for metin, anah in r.eksik_k %}
-            {% if anah in oneri_no %}<label class="cip yok cip-ekle" title="Sende varsa işaretle, CV'ne eklensin">
-              <input type="checkbox" class="ek-sec" data-no="{{ oneri_no[anah] }}"> {{ metin }} <small>+ CV'me ekle</small></label>
-            {% else %}<span class="cip yok">{{ metin }}</span>{% endif %}
-          {% endfor %}
-          {% for metin, anah in r.eksik_k if anah in ('deneyim', 'askerlik', 'ehliyet', 'mez') and anah in oneri_no %}
-            <div class="ek-detay" data-no="{{ oneri_no[anah] }}" hidden>{% include "_ek_deger.html" %}</div>
-          {% endfor %}
-        {% else %}{% for s in r.eksik %}<span class="cip yok">{{ s }}</span>{% endfor %}{% endif %}
-      </div>{% endif %}
-    </div>
-    <details>
-      <summary>İlan ayrıntıları ve başvuru</summary>
-      {% include "_ilan_detay.html" %}
-    </details>
-  </div>
-</article>
-{% else %}
+{% for r in uygunlar %}{% include "_sonuc_kart.html" %}{% endfor %}
+{% if not sonuclar %}
 <div class="kart">
   <p>{% if seeker %}Seçtiğin il{% if seeker.sektor %} ve sektörde{% endif %}{% else %}Seçtiğin ilde{% endif %} şu anda yayında ilan yok.</p>
   <p class="soluk">{% if seeker %}Sektörü "Tümü" yaparak tekrar deneyebilir ya da{% else %}"Tüm iller" seçerek tekrar deneyebilir ya da{% endif %} <a href="{{ url_for('ilanlar') }}">tüm ilanlara</a> göz atabilirsin.</p>
 </div>
-{% endfor %}
+{% elif not uygunlar %}
+<div class="kart">
+  <p><b>Şu an sana tam uyan bir ilan bulamadık.</b></p>
+  <p class="soluk">Aşağıdaki ilanlara göz atabilir ya da daha sonra tekrar deneyebilirsin.</p>
+</div>
+{% endif %}
+{% if digerleri %}
+<details class="diger-ilanlar">
+  <summary>Uygunluğu düşük {{ digerleri|length }} ilanı göster</summary>
+  {% for r in digerleri %}{% include "_sonuc_kart.html" %}{% endfor %}
+</details>
+{% endif %}
 {% if oneriler %}
 <div class="ek-bar" id="ek-bar" hidden>
   <span id="ek-sayac"></span>

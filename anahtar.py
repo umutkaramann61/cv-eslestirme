@@ -119,6 +119,12 @@ def uzmanlik_bul(m):
     return alanlar, markalar
 
 
+def teknik_terimler(m):
+    """Metinde geçen, sözlükteki teknik terimler (PLC, Profinet, kumpas…). Dernek, firma, ilan gibi kelimeler sayılmaz."""
+    terimler = {k for sozluk in (UZMANLIK_KELIMELERI, BECERILER) for kel in sozluk.values() for k in kel}
+    return sorted(k for k in terimler if kelime_var(m, k))
+
+
 def ilan_uzmanliklari(job):
     """İlanın aradığı uzmanlıklar; işletme seçmediyse ilan başlığı ve metninden çıkarılır."""
     if job.get("uzmanliklar"):

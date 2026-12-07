@@ -3,7 +3,7 @@
 Puan (100 üzerinden):
   Uzmanlık alanları ........ 45  (ilanın aradığı alanlar CV'de geçiyor mu; robot markası dahil)
   Beceriler ................ 15  (ilan metnindeki beceriler — pnömatik, Profinet, kumpas… — CV'de var mı;
-                                 ilanda tanınan beceri yoksa ortak anahtar kelimelere bakılır)
+                                 ilanda tanınan beceri yoksa ortak teknik terimlere bakılır)
   Deneyim süresi ........... 10  (CV'deki iş tarihleri / "X yıl deneyim" ifadesi)
   Mezuniyet alanı .......... 15
   Şartlar .................. 10  (sürücü belgesi, askerlik)
@@ -116,34 +116,14 @@ def _yil_metni(ay):
     return f"{y} yıl" + (f" {a} ay" if a else "")
 
 
-# ---------------------------------------------------------------- anahtar kelime puanı
-DURAK = set("""ve veya ile için gibi olan olarak bir bu şu çok daha en ilgili tercih tercihen
-sahip olmak olması bilgi bilgisi bilen konusunda alanında aranıyor arıyoruz ariyoruz firmamız firmamızda
-şirketimiz bünyemizde çalışacak çalışma çalışmak yapacak yapabilecek görev görevi sorumlu iş ilan ilanı
-adaylar aday başvuru tam zamanlı yarı örnek bulunan olmayan yeni mezun mezunu istanbul ankara izmir
-""".split())
-
-
-def _onemli_kelimeler(job):
-    metin = anahtar.kucuk(" ".join([job.get("baslik", ""), job.get("ilan_detayi", "")]))
-    kelimeler = re.findall(r"[a-zçğıöşü0-9+#]{4,}", metin)
-    goruldu, sonuc = set(), []
-    for k in kelimeler:
-        kok = k[:6]  # Türkçe ekleri kabaca at
-        if k in DURAK or kok in goruldu:
-            continue
-        goruldu.add(kok)
-        sonuc.append(k)
-    return sonuc
-
-
-def _kelime_puani(job, cv_kucuk):
-    kelimeler = _onemli_kelimeler(job)
-    if not kelimeler:
-        return 15, []
-    ortak = [k for k in kelimeler if anahtar.kelime_var(cv_kucuk, k[:max(4, min(len(k), 6))])]
-    hedef = max(3, min(8, len(kelimeler) // 3))
-    return 15 * min(1.0, len(ortak) / hedef), ortak
+# ---------------------------------------------------------------- ortak teknik terimler
+def _terim_puani(job, cv_kucuk):
+    """İlan ve CV'de ortak teknik terimler. Dönüş: (0–15 puan, ortak terimler)."""
+    ilan = anahtar.teknik_terimler(anahtar.kucuk(" ".join([job.get("baslik", ""), job.get("ilan_detayi", "")])))
+    if not ilan:
+        return 7.5, []  # ilanda teknik terim yok: ne tam puan ne sıfır
+    ortak = [k for k in ilan if anahtar.kelime_var(cv_kucuk, k)]
+    return 15 * min(1.0, len(ortak) / min(3, len(ilan))), ortak
 
 
 def ilan_becerileri(job):
@@ -178,8 +158,8 @@ def puanla(bilgi, job):
                 eksik.append((alan, "u:" + alan))
         uzmanlik = 45 * p / len(istenen)
     else:
-        # İlanda uzmanlık belli değil: ilan metniyle CV'nin ortak kelimelerine göre (en fazla 45)
-        uzmanlik = 3 * _kelime_puani(job, bilgi["metin"])[0]
+        # İlanda uzmanlık belli değil: ilan metniyle CV'nin ortak teknik terimlerine göre (en fazla 45)
+        uzmanlik = 3 * _terim_puani(job, bilgi["metin"])[0]
 
     isteneb = ilan_becerileri(job)
     if isteneb:
@@ -188,9 +168,9 @@ def puanla(bilgi, job):
         eslesen += var
         eksik += [(b, "b:" + b) for b in isteneb if b not in var]
     else:
-        kelime, ortak = _kelime_puani(job, bilgi["metin"])
+        kelime, ortak = _terim_puani(job, bilgi["metin"])
         if ortak:
-            eslesen.append("Ortak kelimeler: " + ", ".join(ortak[:5]))
+            eslesen.append("Ortak teknik terimler: " + ", ".join(ortak[:5]))
 
     min_yil = int(job.get("min_deneyim") or 0)
     if min_yil <= 0:
@@ -248,7 +228,13 @@ def puanla(bilgi, job):
         toplam = min(toplam, mez.DUZEY_TAVANI)
         eksik.insert(0, (f"Eğitim düzeyi: en az {mez.DUZEY_ADI[duzey]} isteniyor", None))
     eksik_k = [e if isinstance(e, tuple) else (e, None) for e in eksik]
-    return {"ilan": job, "skor": max(0, min(100, toplam)), "eslesen": eslesen,
+    # Uygun: eğitim düzeyi yetiyor, puanı yeterli ve en az bir uzmanlık/beceri ortak
+    # (CV'de hiç uzmanlık bulunamadıysa ortaklık aranmaz).
+    ortak_var = bool(cv_alan & set(istenen) or set(bilgi["beceriler"]) & set(isteneb)
+                     or (not istenen and not isteneb))
+    skor = max(0, min(100, toplam))
+    return {"ilan": job, "skor": skor, "eslesen": eslesen,
+            "uygun": not duzey and skor >= S.UYGUNLUK_SINIRI and (ortak_var or not cv_alan),
             "eksik": [e[0] for e in eksik_k], "eksik_k": eksik_k}
 
 
