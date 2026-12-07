@@ -1,21 +1,25 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}İlanlar{% endblock %}
+{% block baslik %}Yayındaki ilanlar ({{ ilanlar|length }}){% endblock %}
+{% block alt %}<p>Ayrıntıları görmek için ilanın başlığına tıklayın.</p>{% endblock %}
+{% block ikon %}{{ ikon('liste') }}{% endblock %}
 {% block content %}
-<div class="baslik-satir">
-  <h1>Yayındaki ilanlar ({{ ilanlar|length }})</h1>
+<div class="suzgec">
+  <input type="search" id="ilan-ara" placeholder="İlan veya firma ara…" aria-label="İlan veya firma ara">
   <form method="get" class="satir">
-    <select name="il" onchange="this.form.submit()">
+    <select name="il" aria-label="İl" onchange="this.form.submit()">
       <option value="">Tüm iller</option>
       {% for x in S.ILLER %}<option {% if secili_il == x %}selected{% endif %}>{{ x }}</option>{% endfor %}
     </select>
   </form>
 </div>
-<p class="soluk">Ayrıntıları görmek için ilanın başlığına tıklayın.</p>
 
 <div class="ilan-liste">
 {% for ilan in ilanlar %}
 <details class="ilan-satir" id="ilan-{{ ilan.id }}">
   <summary>
+    <span class="harf" aria-hidden="true">{{ (ilan.firma or "?")[:1] }}</span>
     <span class="ilan-satir-baslik">
       {% if ilan.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span>{% endif %}
       <b>{{ ilan.baslik }}</b>
@@ -35,9 +39,18 @@
 <p>Şu anda yayında ilan yok.</p>
 {% endfor %}
 </div>
+<p id="ilan-yok" class="kart" hidden>Aramana uyan ilan bulunamadı.</p>
 {% endblock %}
 {% block scripts %}
 <script>
+  (function () {
+    var k = document.getElementById('ilan-ara'), liste = document.querySelectorAll('.ilan-satir');
+    k.addEventListener('input', function () {
+      var ara = k.value.trim().toLocaleLowerCase('tr'), n = 0;
+      liste.forEach(function (d) { d.hidden = d.textContent.toLocaleLowerCase('tr').indexOf(ara) < 0; if (!d.hidden) n++; });
+      document.getElementById('ilan-yok').hidden = n > 0 || !liste.length;
+    });
+  })();
   (function () {
     var d = /^#ilan-\d+$/.test(location.hash) && document.querySelector(location.hash);
     if (d) { d.open = true; d.scrollIntoView(); }

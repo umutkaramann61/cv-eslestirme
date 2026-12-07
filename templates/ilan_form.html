@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% set basliklar = {'isletme': 'İlan Ver (İşletme)', 'yeni': 'Yeni ilan', 'duzenle': 'İlanı düzenle'} %}
 {% block title %}{{ basliklar[mod] }}{% endblock %}
+{% block baslik %}{{ basliklar[mod] }}{% endblock %}
+{% block alt %}{% if mod == 'isletme' %}<p>İlanınız okul yönetimi tarafından kontrol edildikten sonra yayına girer.</p>{% endif %}{% endblock %}
+{% block ikon %}{{ ikon('fabrika') }}{% endblock %}
 {% block content %}
-<h1>{{ basliklar[mod] }}</h1>
-{% if mod == 'isletme' %}<p class="soluk">İlanınız okul yönetimi tarafından kontrol edildikten sonra yayına girer.</p>{% endif %}
 
 <form class="kart form" method="post"
       action="{{ url_for('ilan_ver') if mod == 'isletme' else (url_for('ilan_yeni') if mod == 'yeni' else url_for('ilan_duzenle', job_id=ilan.id)) }}">

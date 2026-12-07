@@ -1,0 +1,13 @@
+{% macro ikon(ad) %}<svg class="ikon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if ad == 'cv' %}<path d="M16 6h22l12 12v40H16z"/><path d="M38 6v12h12"/><g class="v"><circle cx="27" cy="27" r="4"/><path d="M20 38c1-5 13-5 14 0M22 47h22M40 32h4"/></g>
+{%- elif ad == 'form' %}<rect x="10" y="8" width="38" height="50" rx="3"/><path d="M19 22h3M28 22h12M19 34h3M28 34h8M19 46h3M28 46h6"/><path class="v" d="M56 22L40 44l-7 3 2-8 15-21z"/>
+{%- elif ad == 'ara' %}<circle cx="27" cy="27" r="17"/><path d="M40 40l16 16"/><path class="v" d="M20 27l5 5 9-10"/>
+{%- elif ad == 'liste' %}<rect x="8" y="10" width="48" height="13" rx="3"/><rect x="8" y="41" width="48" height="13" rx="3"/><path class="v" d="M8 32h48M15 16.500h10M15 47.500h14"/>
+{%- elif ad == 'fabrika' %}<path d="M6 56V30l14 8v-8l14 8v-8l14 8v18z"/><path d="M48 38V14h8v42H6"/><path class="v" d="M14 48h6M27 48h6M40 48h4M52 8v-3"/>
+{%- elif ad == 'gosterge' %}<path d="M8 46a24 24 0 1 1 48 0"/><path d="M8 46h6M50 46h6M32 22v6"/><path class="v" d="M32 46l11-13"/><circle class="v" cx="32" cy="46" r="4"/>
+{%- elif ad == 'kalkan' %}<path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14z"/><path class="v" d="M22 32l7 7 13-14"/>
+{%- elif ad == 'kilit' %}<rect x="12" y="28" width="40" height="28" rx="4"/><path d="M20 28v-8a12 12 0 0 1 24 0v8"/><path class="v" d="M32 40v6"/>
+{%- elif ad == 'ayar' %}<path d="M12 10v44M32 10v44M52 10v44"/><g class="v dolu"><circle cx="12" cy="40" r="6"/><circle cx="32" cy="22" r="6"/><circle cx="52" cy="36" r="6"/></g>
+{%- elif ad == 'tamam' %}<circle cx="32" cy="32" r="24"/><path class="v" d="M21 33l8 8 15-17"/>
+{%- elif ad == 'yukle' %}<path d="M8 42v12h48V42"/><path class="v" d="M32 42V10M20 22l12-12 12 12"/>{% endif -%}
+</svg>{% endmacro %}

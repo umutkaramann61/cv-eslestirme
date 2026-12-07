@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}Sonuçlar{% endblock %}
+{% block baslik %}Sana uygun ilanlar ({{ sonuclar | selectattr('uygun') | list | length }}){% endblock %}
+{% block alt %}<p>Puanlar yol göstericidir; başvurmaktan çekinme!</p>
+<a class="btn hayalet" href="javascript:history.back()">Bilgilerimi değiştir</a>{% endblock %}
+{% block ikon %}{{ ikon('gosterge') }}{% endblock %}
 {% block content %}
 {% set uygunlar = sonuclar | selectattr('uygun') | list %}
 {% set digerleri = sonuclar | rejectattr('uygun') | list %}
-<div class="baslik-satir">
-  <h1>Sana uygun ilanlar ({{ uygunlar|length }})</h1>
-  <a class="btn ikincil" href="javascript:history.back()">Bilgilerimi değiştir</a>
-</div>
 {% if cv_bilgi %}
 <div class="kart deneyim-ozet">
   <b>CV'nden bulduklarımız</b> <span class="soluk">({{ dosya_adi }})</span>
@@ -65,7 +66,7 @@
 {% else %}
 <p class="soluk">{{ seeker.il }}{% if seeker.ilce %} / {{ seeker.ilce }}{% endif %} · Sektör: {{ seeker.sektor or 'Tümü' }}
   · {{ seeker.deneyimler|length }} deneyim · Sürücü belgesi: {{ 'var' if seeker.surucu_belgesi else 'yok' }}{% if seeker.askerlik %} · Askerlik: {{ seeker.askerlik }}{% endif %}.
-  Puanlar yol göstericidir; başvurmaktan çekinme!</p>
+</p>
 {% if seeker.deneyimler %}
 <div class="kart deneyim-ozet">
   <b>Deneyimlerin:</b>

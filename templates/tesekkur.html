@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}Teşekkürler{% endblock %}
+{% block baslik %}Teşekkürler!{% endblock %}
+{% block alt %}<p>İlanınız bize ulaştı.</p>{% endblock %}
+{% block ikon %}{{ ikon('tamam') }}{% endblock %}
 {% block content %}
 <div class="kart dar orta-metin">
-  <h1>Teşekkürler!</h1>
   <p>İlanınız alındı. Okul yönetimi kontrol ettikten sonra yayına girecek.</p>
   <p class="soluk">Sorunuz olursa okulumuzla iletişime geçebilirsiniz.</p>
   <a class="btn" href="{{ url_for('index') }}">Ana sayfaya dön</a>

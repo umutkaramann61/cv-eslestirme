@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}Kişisel Verilerin Korunması{% endblock %}
+{% block baslik %}Kişisel Verilerin Korunması{% endblock %}
+{% block alt %}<p>Aydınlatma metni</p>{% endblock %}
+{% block ikon %}{{ ikon('kalkan') }}{% endblock %}
 {% block content %}
 <article class="kart metin-sayfa">
-  <h1>Kişisel Verilerin Korunması – Aydınlatma Metni</h1>
   {% if not kvkk_onayli %}
   <p class="uyari bilgi"><b>Taslak:</b> Bu metin henüz okul idaresi tarafından onaylanmamıştır. Sitenin verileri nasıl işlediğini bilgilendirme amacıyla anlatır.</p>
   {% endif %}

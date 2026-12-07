@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}Yönetici girişi{% endblock %}
+{% block baslik %}Yönetici girişi{% endblock %}
+{% block alt %}<p>Bu bölüm yalnızca site yöneticisi içindir.</p>{% endblock %}
+{% block ikon %}{{ ikon('kilit') }}{% endblock %}
 {% block content %}
 <form class="kart dar" method="post">
-  <h1>Yönetici girişi</h1>
   {% if kapali %}
     <p>Yönetim paneli kapalı: sunucuda <code>ADMIN_PASSWORD</code> ayarlanmamış.</p>
   {% else %}

@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}İş Arıyorum{% endblock %}
+{% block baslik %}İş Arıyorum{% endblock %}
+{% block alt %}<p>Sana uygun ilanları nasıl bulalım? Bilgilerin ve CV'n kaydedilmez.</p>{% endblock %}
+{% block ikon %}{{ ikon('ara') }}{% endblock %}
 {% block content %}
-<h1>İş Arıyorum</h1>
-<p class="soluk">Sana uygun ilanları nasıl bulalım? Bilgilerin ve CV'n kaydedilmez.</p>
-<div class="secim">
+<div class="secim buyuk-secim">
   <a class="kart secim-kart" href="{{ url_for('cv_yukle') }}">
-    <span class="secim-ikon" aria-hidden="true">📄</span>
+    {{ ikon('cv') }}
     <h2>CV'mi yükleyeceğim</h2>
     <p>Hazır CV'n varsa yükle; site okuyup sana uygun ilanları bulsun.</p>
     <span class="btn">CV yükle</span>
   </a>
   <a class="kart secim-kart" href="{{ url_for('form_doldur') }}">
-    <span class="secim-ikon" aria-hidden="true">✍️</span>
+    {{ ikon('form') }}
     <h2>Bilgilerimi kendim dolduracağım</h2>
     <p>CV'n yoksa ilini, mezuniyetini ve deneyimlerini formda seç.</p>
     <span class="btn ikincil">Formu doldur</span>

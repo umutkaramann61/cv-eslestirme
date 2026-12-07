@@ -1,6 +1,6 @@
 {% set ilan = r.ilan %}
 {% set renk = 'yuksek' if r.skor >= 70 else ('orta' if r.skor >= 40 else 'dusuk') %}
-<article class="kart sonuc">
+<article class="kart sonuc" style="--p: {{ r.skor }}">
   <div class="skor {{ renk }}"><span>{{ r.skor }}</span><small>/100</small>
     {% set ex = onceki.get(ilan.id) if onceki else none %}
     {% if ex is not none and r.skor != ex %}<em class="fark {{ 'arti' if r.skor > ex else 'eksi' }}">{{ '+' if r.skor > ex }}{{ r.skor - ex }}</em>{% endif %}</div>

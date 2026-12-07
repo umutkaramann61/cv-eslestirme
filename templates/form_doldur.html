@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block title %}Formu Doldur{% endblock %}
+{% block baslik %}Bilgilerini doldur{% endblock %}
+{% block alt %}<p>Bilgilerin kaydedilmez. Hazır CV'n varsa <a href="{{ url_for('cv_yukle') }}">CV'ni yükle</a>.</p>{% endblock %}
+{% block ikon %}{{ ikon('form') }}{% endblock %}
 {% block content %}
-<h1>Bilgilerini doldur</h1>
-<p class="soluk">Bilgilerin kaydedilmez. Hazır CV'n varsa <a href="{{ url_for('cv_yukle') }}">CV'ni yükle</a>.</p>
 
 <form class="kart form" method="post" action="{{ url_for('form_doldur') }}">
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
@@ -27,6 +29,7 @@
   <h2>Deneyimler <small class="soluk">(en fazla {{ S.MAKS_DENEYIM }}; deneyimin yoksa boş bırak)</small></h2>
   <p class="soluk">Hâlâ çalıştığın yerde <b>çıkış tarihini boş bırak</b>.</p>
   {% for i in range(1, S.MAKS_DENEYIM + 1) %}
+  {% if i > 1 %}<details class="ek-deneyim" {% if form.get('d%d_giris' % i) or form.get('d%d_alan' % i) %}open{% endif %}><summary>+ {{ i }}. deneyimi ekle</summary>{% endif %}
   <fieldset class="deneyim" data-no="{{ i }}">
     <legend>{{ i }}. deneyim</legend>
     <div class="uclu">
@@ -49,6 +52,7 @@
       {% endfor %}
     </div>
   </fieldset>
+  {% if i > 1 %}</details>{% endif %}
   {% endfor %}
 
   <h2>Diğer</h2>
