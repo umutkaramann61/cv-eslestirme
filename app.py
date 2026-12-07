@@ -26,6 +26,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # CV güncellemede CV formla geri gelir
+KVKK_UYARI = "Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin."
 CV_MAX_BAYT = 5 * 1024 * 1024
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
@@ -184,6 +185,8 @@ def form_doldur():
         return render_template("form_doldur.html", form={})
     check_csrf()
     seeker, hatalar = matcher.parse_seeker(request.form)
+    if not request.form.get("kvkk"):
+        hatalar.append(KVKK_UYARI)
     if hatalar:
         for h in hatalar:
             flash(h, "hata")
@@ -202,6 +205,9 @@ def form_doldur():
 @app.route("/cv-eslestir", methods=["POST"])
 def cv_eslestir():
     check_csrf()
+    if not request.form.get("kvkk"):
+        flash(KVKK_UYARI, "hata")
+        return redirect(url_for("cv_yukle"))
     f = request.files.get("cv_dosya")
     if not f or not f.filename:
         flash("Lütfen bir CV dosyası seçin.", "hata")
@@ -305,6 +311,8 @@ def ilan_ver():
     if request.form.get("web_sitesi"):  # bot tuzağı (gizli alan)
         return render_template("tesekkur.html")
     hatalar = validate_job(request.form)
+    if not request.form.get("kvkk"):
+        hatalar.append(KVKK_UYARI)
     if hatalar:
         for h in hatalar:
             flash(h, "hata")

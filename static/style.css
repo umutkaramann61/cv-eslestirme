@@ -194,3 +194,6 @@ label[hidden] { display: none; }
 
 .diger-ilanlar > summary { padding: 14px 16px; background: var(--kart); border: 1px dashed var(--cizgi); border-radius: 12px; font-weight: 500; }
 .diger-ilanlar[open] > summary { margin-bottom: 14px; }
+
+.kvkk-onay { align-items: flex-start !important; margin: 14px 0; font-weight: 400; }
+.kvkk-onay input { margin-top: 5px; flex: none; }

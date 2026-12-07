@@ -66,7 +66,7 @@
     </select>
   </label>
 
-  <p class="soluk">Bilgilerinin nasıl işlendiğini <a href="{{ url_for('kvkk') }}" target="_blank">aydınlatma metninde</a> okuyabilirsin.</p>
+  {% include "_kvkk_onay.html" %}
   <button class="btn" type="submit">Uygun ilanları göster</button>
 </form>
 {% endblock %}

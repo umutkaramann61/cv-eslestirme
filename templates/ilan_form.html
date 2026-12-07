@@ -89,7 +89,7 @@
   </label>
   {% endif %}
 
-  {% if mod == 'isletme' %}<p class="soluk">Bilgilerinizin nasıl işlendiğini <a href="{{ url_for('kvkk') }}" target="_blank">aydınlatma metninde</a> okuyabilirsiniz.</p>
+  {% if mod == 'isletme' %}{% include "_kvkk_onay.html" %}
   {% endif %}<div class="dugmeler">
     <button class="btn" type="submit">{{ 'İlanı gönder' if mod == 'isletme' else 'Kaydet' }}</button>
     {% if mod != 'isletme' %}<a class="btn ikincil" href="{{ url_for('admin') }}">Vazgeç</a>{% endif %}
