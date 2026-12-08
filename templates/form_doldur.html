@@ -27,17 +27,17 @@
   </div>
 
   <h2>Deneyimler <small class="soluk">(en fazla {{ S.MAKS_DENEYIM }}; deneyimin yoksa boş bırak)</small></h2>
-  <p class="soluk">Deneyimin <b>giriş ve çıkış tarihi arasında</b> hesaplanır. Hâlâ çalışıyorsan kutusunu işaretle.</p>
+  <p class="soluk">Deneyimin <b>giriş ve çıkış tarihi arasında</b> hesaplanır. Hâlâ çalışıyorsan <b>"Hâlâ burada çalışıyorum"</b> kutusunu işaretle; çıkış tarihi istenmez.</p>
   {% for i in range(1, S.MAKS_DENEYIM + 1) %}
   {% if i > 1 %}<details class="ek-deneyim" {% if form.get('d%d_giris' % i) or form.get('d%d_alan' % i) %}open{% endif %}><summary>+ {{ i }}. deneyimi ekle</summary>{% endif %}
   <fieldset class="deneyim" data-no="{{ i }}">
     <legend>{{ i }}. deneyim</legend>
+    <label class="kutu"><input type="checkbox" class="d-devam" name="d{{ i }}_devam" value="1" {% if form.get('d%d_devam' % i) %}checked{% endif %}> Hâlâ burada çalışıyorum</label>
     <div class="uclu">
       <label>Çalıştığı firma<input name="d{{ i }}_firma" value="{{ form.get('d%d_firma' % i, '') }}" placeholder="Firma adı"></label>
       <label>Giriş tarihi<input type="month" name="d{{ i }}_giris" value="{{ form.get('d%d_giris' % i, '') }}"></label>
       <label>Çıkış tarihi<input type="month" name="d{{ i }}_cikis" value="{{ form.get('d%d_cikis' % i, '') }}"></label>
     </div>
-    <label class="kutu"><input type="checkbox" class="d-devam" name="d{{ i }}_devam" value="1" {% if form.get('d%d_devam' % i) %}checked{% endif %}> Hâlâ burada çalışıyorum</label>
     {% set secili_alan = form.getlist('d%d_alan' % i) if form.getlist is defined else [] %}
     <div class="alan-sec">
       <span class="alan-baslik">Bu işte çalıştığın alanlar <small>(birden fazla seçebilirsin)</small></span>
@@ -84,7 +84,7 @@
     robot.addEventListener('change', g); g();
     // Çıkış tarihi ya da "hâlâ çalışıyorum" zorunlu (deneyim girildiyse)
     var giris = fs.querySelector('[name$=_giris]'), cikis = fs.querySelector('[name$=_cikis]'), devam = fs.querySelector('.d-devam');
-    function t() { cikis.disabled = devam.checked; if (devam.checked) cikis.value = ''; cikis.required = !!giris.value && !devam.checked; }
+    function t() { cikis.disabled = devam.checked; cikis.closest('label').style.display = devam.checked ? 'none' : ''; if (devam.checked) cikis.value = ''; cikis.required = !!giris.value && !devam.checked; }
     giris.addEventListener('change', t); devam.addEventListener('change', t); t();
   });
   // Kadın adaylara askerlik sorulmaz
