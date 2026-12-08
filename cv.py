@@ -52,29 +52,75 @@ def metin_cikar(dosya_adi, veri):
 
 # ---------------------------------------------------------------- CV'den bilgi
 EGITIM_KELIMELERI = ("lise", "üniversite", "fakülte", "okul", "eğitim", "myo", "meslek yüksek", "önlisans", "lisans", "mezun")
-ARALIK = re.compile(
-    r"(?:(\d{1,2})[./](?=\d{4}))?((?:19|20)\d{2})\s*[-–—]\s*(?:(\d{1,2})[./](?=\d{4}))?((?:19|20)\d{2}|halen|hâlâ|hala|devam|günümüz|present|şu an)")
+AYLAR = {a: n for n, adlar in enumerate(("oca jan", "şub sub feb", "mar", "nis apr", "may", "haz jun", "tem jul", "ağu agu aug",
+                                         "eyl sep", "eki oct", "kas nov", "ara dec"), 1) for a in adlar.split()}
+_AY_ADI = r"(?:ocak|oca|şubat|şub|subat|mart|mar|nisan|nis|mayıs|mayis|may|haziran|haz|temmuz|tem|ağustos|ağu|agustos|eylül|eylul|eyl|ekim|eki|kasım|kasim|kas|aralık|aralik|ara|jan(?:uary)?|feb(?:ruary)?|march|apr(?:il)?|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_TARIH = r"(?:(?:(?:\d{1,2}\s*[./\s]\s*)?(%s)\.?,?\s*[-/]?\s*|(?:\d{1,2}\s*[./-]\s*)?(\d{1,2})\s*[./-]\s*)?((?:19|20)\d{2})(?!\d)(?:\s*yılı)?)" % _AY_ADI
+_DEVAM = r"(halen|hâlen|hâlâ|hala|devam|günümüz|bugün|present|current|şu ?an|şimdi)"
+ARALIK = re.compile(r"(?<![\d./])" + _TARIH + r"\s*(?:[-–—−→]|ile\s|(?:işten\s+)?(?:çıkış|bitiş|ayrılış)(?:\s+tarihi)?\s*[:\-–]?)\s*(?:"
+                    + _TARIH + "|" + _DEVAM + ")")
+SURE = re.compile(r"(?<!\d)(\d{1,2})\s*(ay|yıl)(?![a-zçğıöşü])")
+EGITIM_BASLIK = re.compile(r"^\W*(eğitim|öğrenim|education|okul|sertifika|kurs|seminer|proje)")
+IS_BASLIK = re.compile(r"deneyim|tecrübe|kariyer|iş geçmiş|çalışma|çalıştığ|staj|experience|iş hayat")
+
+
+def _tarih_ay(ad, sayi, yil):
+    """Ay sırası (yıl*12+ay) ve ayın belli olup olmadığı. Yalnız yıl yazılmışsa yılın ortası sayılır."""
+    ay = AYLAR.get(ad[:3]) if ad else int(sayi) if sayi else None
+    belli = bool(ay and 1 <= ay <= 12)
+    return int(yil) * 12 + (ay if belli else 7), belli
 
 
 def _deneyim_ay(cv_kucuk):
-    """İş tarih aralıklarından toplam deneyimi (ay) tahmin et; eğitim satırlarını atla."""
-    bugun = date.today()
-    toplam = 0
-    for satir in cv_kucuk.splitlines():
-        if any(k in satir for k in EGITIM_KELIMELERI):
+    """Toplam iş deneyimi (ay): her iş kendi giriş–çıkış tarihi arasında sayılır; bugüne kadar saymak için
+    CV'de açıkça "halen / devam" yazmalıdır. Eğitim bölümü sayılmaz, çakışan işler bir kez sayılır."""
+    bugun = date.today().year * 12 + date.today().month
+    satirlar, bolum, bolumler = cv_kucuk.splitlines(), "", []
+    for satir in satirlar:
+        if satir.strip() and len(satir.split()) <= 5 and not re.search(r"\d", satir):
+            if EGITIM_BASLIK.search(satir):
+                bolum = "egitim"
+            elif IS_BASLIK.search(satir) or re.match(r"\W*ek bilgi", satir):
+                bolum = "is"
+        bolumler.append(bolum)
+    metin, aylar, bulunan = "\n".join(satirlar), set(), set()
+
+    def egitim_mi(n, son):
+        satir = " ".join(satirlar[n:son + 1])
+        if re.match(r"\W*(iş )?deneyim", satir):
+            return False
+        if any(k in satir for k in EGITIM_KELIMELERI) or bolumler[n] == "egitim":
+            return True
+        # Bölüm başlığı yoksa tek başına duran tarih satırının komşusuna bak (okul adı alt/üst satırda olabilir)
+        kalan = ARALIK.sub("", satir).strip(" ()|,.:;•-–")
+        komsu = " ".join(satirlar[max(0, n - 1):n] + satirlar[son + 1:son + 2])
+        return not bolumler[n] and len(kalan) < 4 and any(k in komsu for k in EGITIM_KELIMELERI)
+
+    for m in ARALIK.finditer(metin):
+        n, son = metin.count("\n", 0, m.start()), metin.count("\n", 0, m.end())
+        bulunan.update(range(n, son + 1))
+        if egitim_mi(n, son):
             continue
-        for m in ARALIK.finditer(satir):
-            ba, by, sa, sy = m.groups()
-            by = int(by)
-            bitis_y = bugun.year if not sy[:1].isdigit() else int(sy)
-            bitis_a = bugun.month if not sy[:1].isdigit() else int(sa or 12)
-            ay = (bitis_y - by) * 12 + (bitis_a - int(ba or 1)) + 1
-            if 0 < ay <= 12 * 40:
-                toplam += ay
-    acik = re.search(r"(\d{1,2})\s*(?:\+\s*)?(?:yıl|sene)(?:lık)?\s*(?:iş\s*)?(?:deneyim|tecrübe)", cv_kucuk)
-    if acik:
-        toplam = max(toplam, int(acik.group(1)) * 12)
-    return toplam
+        ba, bs, by, sa, ss, sy, _devam = m.groups()
+        bas, bas_belli = _tarih_ay(ba, bs, by)
+        bit, bit_belli = _tarih_ay(sa, ss, sy) if sy else (bugun, True)
+        if bas_belli and bit_belli:
+            bit += 1  # son ay da çalışılmış sayılır
+        elif (sure := SURE.search(" ".join(satirlar[n:son + 1]))):
+            bit = bas + int(sure.group(1)) * (12 if sure.group(2) == "yıl" else 1)
+        elif by == sy:
+            bit = bas + (6 if not bas_belli else 1)  # "2020 – 2020": süre bilinmiyor
+        if 0 < bit - bas <= 12 * 45:
+            aylar.update(range(bas, min(bit, bugun + 1)))
+    for n, satir in enumerate(satirlar):  # "2020 – 2 ay", "2020 (2 ay)"
+        yil, sure = re.search(r"(?<!\d)((?:19|20)\d{2})(?!\d)", satir), SURE.search(satir)
+        if yil and sure and n not in bulunan and not egitim_mi(n, n):
+            bas = int(yil.group(1)) * 12 + 1
+            aylar.update(range(bas, min(bas + int(sure.group(1)) * (12 if sure.group(2) == "yıl" else 1), bugun + 1)))
+    if aylar:
+        return len(aylar)
+    acik = re.search(r"(\d{1,2})\s*(?:\+\s*)?(yıl|sene|ay)(?:lık|lik)?\s*(?:iş\s*)?(?:deneyim|tecrübe)", cv_kucuk)
+    return int(acik.group(1)) * (1 if acik.group(2) == "ay" else 12) if acik else 0
 
 
 def _askerlik(m):

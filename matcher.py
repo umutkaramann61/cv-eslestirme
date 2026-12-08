@@ -8,6 +8,7 @@ Puan (100 üzerinden):
   İlçe ..................... 10  (aynı ilçe ise)
 Filtreler: il aynı olmalı; iş arayan sektör seçtiyse sektör aynı olmalı ("Tümü" ise hepsi).
 """
+import re
 from datetime import date
 
 import anahtar
@@ -30,6 +31,15 @@ def _months(giris, cikis):
         t = date.today()
         cy, cm = t.year, t.month
     return max(0, (cy - gy) * 12 + (cm - gm) + 1)
+
+
+def _toplam_ay(deneyimler):
+    """İşlerin toplam süresi; aynı aylara denk gelen işler bir kez sayılır."""
+    aylar = set()
+    for d in deneyimler:
+        y, a = map(int, d["giris"].split("-")[:2])
+        aylar.update(range(y * 12 + a, y * 12 + a + d["ay"]))
+    return len(aylar)
 
 
 def parse_seeker(form):
@@ -59,6 +69,18 @@ def parse_seeker(form):
         cikis = form.get(f"d{i}_cikis", "").strip()
         if not giris:
             hatalar.append(f"{i}. deneyim için giriş tarihini girin.")
+            continue
+        if form.get(f"d{i}_devam"):
+            cikis = ""  # hâlâ çalışıyor: bugüne kadar sayılır
+        elif not cikis:
+            hatalar.append(f"{i}. deneyim için çıkış tarihini girin ya da \"Hâlâ burada çalışıyorum\" kutusunu işaretleyin.")
+            continue
+        bu_ay = date.today().strftime("%Y-%m")
+        if not all(re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", t) for t in (giris, cikis or giris)):
+            hatalar.append(f"{i}. deneyimin tarihlerini yıl-ay olarak yazın (ör. 2020-06).")
+            continue
+        if giris > bu_ay or cikis > bu_ay:
+            hatalar.append(f"{i}. deneyimde ileri bir tarih girilemez.")
             continue
         if cikis and cikis < giris:
             hatalar.append(f"{i}. deneyimde çıkış tarihi girişten önce olamaz.")
@@ -113,7 +135,7 @@ def score(seeker, job):
 
     # 2) Deneyim süresi (20)
     # Aynı işteki birden fazla alan süreyi katlamasın: ilgili alanı içeren işlerin süresi bir kez sayılır
-    ilgili_ay = sum(d["ay"] for d in seeker["deneyimler"]
+    ilgili_ay = _toplam_ay(d for d in seeker["deneyimler"]
                     if not istenen or set(d["alanlar"]) & set(istenen))
     min_yil = int(job.get("min_deneyim") or 0)
     if min_yil <= 0:
