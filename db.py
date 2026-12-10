@@ -8,6 +8,7 @@
 import json
 import os
 import threading
+import time
 import sqlite3
 from datetime import date, timedelta
 
@@ -91,7 +92,28 @@ def _pg_calistir(conn, sql, params, fetch):
         raise
 
 
+# Sık okunan, nadiren değişen sorgular için kısa ömürlü bellek önbelleği (tek sunucu işlemi var).
+# Veritabanına her yazışta tamamen temizlenir; yine de en fazla ONBELLEK_SN saniye eski kalabilir.
+ONBELLEK_SN = 60
+_onbellek, _onbellek_kilit = {}, threading.Lock()
+
+
+def _onbellekli(anahtar, uret):
+    simdi = time.monotonic()
+    with _onbellek_kilit:
+        kayit = _onbellek.get(anahtar)
+        if kayit and simdi - kayit[0] < ONBELLEK_SN:
+            return kayit[1]
+    deger = uret()
+    with _onbellek_kilit:
+        _onbellek[anahtar] = (simdi, deger)
+    return deger
+
+
 def _run(sql, params=(), fetch=None):
+    if not sql.lstrip().upper().startswith("SELECT"):
+        with _onbellek_kilit:
+            _onbellek.clear()
     if _is_pg():
         import psycopg
         try:
@@ -235,14 +257,14 @@ def list_jobs(only_published=True):
     if only_published:
         sql += " WHERE durum = 'yayinda'"
     sql += " ORDER BY id DESC"
-    jobs = [_decode(j) for j in _run(sql, fetch="all")]
+    jobs = [dict(j) for j in _onbellekli(("ilanlar", sql), lambda: [_decode(j) for j in _run(sql, fetch="all")])]
     if only_published:
         jobs = [j for j in jobs if (kalan_gun(j) or 0) >= 0]
     return jobs
 
 
 def get_setting(key, default=""):
-    row = _run("SELECT deger FROM ayarlar WHERE anahtar = ?", (key,), fetch="one")
+    row = _onbellekli(("ayar", key), lambda: _run("SELECT deger FROM ayarlar WHERE anahtar = ?", (key,), fetch="one"))
     return row["deger"] if row else default
 
 
