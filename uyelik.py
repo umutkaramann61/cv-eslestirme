@@ -29,6 +29,8 @@ EPOSTA_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[a-z]{2,}$", re.I)
 TELEFON_RE = re.compile(r"^(?:\+?90|0)?5\d{9}$")
 CV_SAKLA_MAX = 3 * 1024 * 1024
 
+import threading
+
 _gonderimler = {}   # adres/eposta -> gönderim zamanları (bellekte, kötüye kullanıma karşı)
 _denemeler = {}     # eposta -> hatalı kod sayısı
 
@@ -100,6 +102,21 @@ def _check_csrf():
 
 def _guvenli_sonra(adres):
     return adres if adres and adres.startswith("/") and not adres.startswith("//") else ""
+
+
+def _bildir(alici, konu, satirlar, baglanti):
+    """Bilgilendirme e-postası (arka planda; gönderilemezse sessizce geçilir)."""
+    if not eposta.hazir() or not alici:
+        return
+    metin = "\n".join(satirlar) + f"\n\n{baglanti}\n\nBu e-posta {os.environ.get('SITE_ADI', 'Kariyer Eşleştirme')} sitesinden otomatik gönderildi."
+    html = "".join(f"<p>{s}</p>" for s in satirlar) + f"<p><a href='{baglanti}'>Siteye git</a></p>"
+
+    def gonder():
+        try:
+            eposta.gonder(alici, konu, metin, html)
+        except Exception:
+            pass
+    threading.Thread(target=gonder, daemon=True).start()
 
 
 def acik():
@@ -198,6 +215,8 @@ def kayit():
             hatalar.append("Telefon numaranı 05xx xxx xx xx biçiminde yaz.")
         if tur == "isveren" and len(firma) < 2:
             hatalar.append("Firma adını yaz.")
+        if tur == "isarayan" and not form.get("yas_onay"):
+            hatalar.append("18 yaşından küçüksen velinin bilgisi ve izniyle üye olabilirsin; ilgili kutuyu işaretle.")
         if not form.get("kvkk"):
             hatalar.append("Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin.")
         if not hatalar:
@@ -338,6 +357,12 @@ def basvur(u, ilan_id):
         return redirect(url_for("uye.hesabim", basvur=ilan_id))
     if db.basvur(ilan_id, u["id"]):
         flash(f"\"{ilan['baslik']}\" ilanına başvurdun. İşveren CV'ni ve telefonunu görecek.", "basari")
+        sahip = db.kullanici_bul(kid=ilan["sahip_id"])
+        if sahip:
+            _bildir(sahip["eposta"], f"Yeni başvuru: {ilan['baslik']}",
+                    [f"Merhaba {sahip['ad']},", f"\"{ilan['baslik']}\" ilanınıza {u['ad']} başvurdu.",
+                     "Adayın telefonunu, e-postasını ve CV'sini sitedeki hesabınızdan görebilirsiniz."],
+                    url_for("uye.ilan_basvurulari", ilan_id=ilan_id, _external=True))
     else:
         flash("Bu ilana zaten başvurmuşsun.", "bilgi")
     return redirect(url_for("uye.hesabim"))
@@ -387,6 +412,31 @@ def ilan_yeni(u):
     return render_template("ilan_form.html", ilan={"firma": u["firma"]}, mod="uye")
 
 
+@bp.route("/hesabim/ilan/<int:ilan_id>/duzenle", methods=["GET", "POST"])
+@giris_gerekli("isveren")
+def ilan_duzenle(u, ilan_id):
+    """İşveren kendi ilanını düzenler; değişiklik okul yönetiminin onayından sonra yayına girer."""
+    from app import _form_as_job, validate_job
+    if not _isveren_onayli(u):
+        return redirect(url_for("uye.hesabim"))
+    ilan = _kendi_ilani(u, ilan_id)
+    if request.method == "POST":
+        _check_csrf()
+        form = request.form.copy()
+        form.pop("instagram", None)
+        form["firma"], form["iletisim"], form["basvuru"] = ilan["firma"], ilan["iletisim"], ilan["basvuru"]
+        form["durum"] = "bekliyor"
+        hatalar = validate_job(form)
+        if hatalar:
+            for h in hatalar:
+                flash(h, "hata")
+            return render_template("ilan_form.html", ilan=_form_as_job(form) | {"id": ilan_id}, mod="uye")
+        db.update_job(ilan_id, form)
+        flash("İlanın güncellendi. Okul yönetimi kontrol edince yeniden yayına girecek; başvurular korunur.", "basari")
+        return redirect(url_for("uye.hesabim"))
+    return render_template("ilan_form.html", ilan=ilan, mod="uye")
+
+
 def _kendi_ilani(u, ilan_id):
     ilan = db.get_job(ilan_id)
     if not ilan or ilan.get("sahip_id") != u["id"]:
@@ -421,6 +471,14 @@ def basvuru_isaretle(u, ilan_id, kid):
     durum = request.form.get("durum", "")
     if durum in ("yeni", "inceleniyor", "gorusme", "olumsuz"):
         db.basvuru_durum(ilan_id, kid, durum)
+        aday, ilan = db.kullanici_bul(kid=kid), db.get_job(ilan_id)
+        mesaj = {"gorusme": "seni görüşmeye çağırmak istiyor. İşveren telefonla ya da e-postayla seninle iletişime geçecek.",
+                 "olumsuz": "başvurunu bu sefer olumsuz değerlendirdi. Diğer ilanlara başvurmaya devam et!",
+                 "inceleniyor": "başvurunu incelemeye aldı."}.get(durum)
+        if aday and mesaj:
+            _bildir(aday["eposta"], f"Başvurun güncellendi: {ilan['baslik']}",
+                    [f"Merhaba {aday['ad']},", f"{ilan['firma']}, \"{ilan['baslik']}\" ilanına yaptığın {mesaj}"],
+                    url_for("uye.hesabim", _external=True))
     return redirect(url_for("uye.ilan_basvurulari", ilan_id=ilan_id))
 
 

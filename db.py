@@ -142,6 +142,8 @@ def add_job(data, durum=None, sahip_id=0):
     bugun = date.today().isoformat()
     _run(f"INSERT INTO {TABLE} ({cols}) VALUES ({marks})",
          [d[n] for n in NAMES] + [bugun, bugun if d["durum"] == "yayinda" else "", int(sahip_id or 0)])
+    row = _run(f"SELECT MAX(id) AS id FROM {TABLE}", fetch="one")
+    return row["id"] if row else None
 
 
 def update_job(job_id, data):
@@ -339,3 +341,57 @@ def tum_basvurular():
                 f"i.baslik, i.firma, i.il, i.durum AS ilan_durum FROM basvurular b "
                 f"JOIN kullanicilar k ON k.id = b.kullanici_id LEFT JOIN {TABLE} i ON i.id = b.ilan_id ORDER BY b.id DESC",
                 fetch="all")
+
+
+# ================================================================ tam yedek ve doluluk
+def tam_yedek():
+    """İlanlar, üyeler (CV'leriyle) ve başvurular."""
+    ilanlar = _run(f"SELECT * FROM {TABLE} ORDER BY id", fetch="all")
+    return {"surum": 2, "tarih": date.today().isoformat(), "ilanlar": ilanlar,
+            "kullanicilar": _run("SELECT * FROM kullanicilar ORDER BY id", fetch="all"),
+            "basvurular": _run("SELECT * FROM basvurular ORDER BY id", fetch="all")}
+
+
+def tam_yedek_yukle(veri):
+    """Tam yedeği geri yükler; zaten olan üye (e-posta) ve ilanlar (başlık+firma+tarih) tekrar eklenmez.
+    Dönüş: (ilan, üye, başvuru) eklenen sayıları."""
+    uye_no, ilan_no, sayilar = {}, {}, [0, 0, 0]
+    for k in veri.get("kullanicilar", []):
+        var = kullanici_bul(eposta=k["eposta"])
+        if not var:
+            _run("INSERT INTO kullanicilar (eposta, tur, ad, telefon, firma, onay, olusturma, cv_adi, cv_veri, cv_tarih) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                 tuple(k.get(a, "") or "" for a in ("eposta", "tur", "ad", "telefon", "firma", "onay", "olusturma",
+                                                     "cv_adi", "cv_veri", "cv_tarih")))
+            var = kullanici_bul(eposta=k["eposta"])
+            sayilar[1] += 1
+        uye_no[k["id"]] = var["id"]
+    mevcut = {(j["baslik"], j["firma"], j.get("olusturma")): j["id"] for j in
+              _run(f"SELECT id, baslik, firma, olusturma FROM {TABLE}", fetch="all")}
+    for j in veri.get("ilanlar", []):
+        anahtar = (j.get("baslik"), j.get("firma"), j.get("olusturma"))
+        if anahtar in mevcut:
+            ilan_no[j["id"]] = mevcut[anahtar]
+            continue
+        yeni = add_job(_decode(dict(j)), durum=j.get("durum"), sahip_id=uye_no.get(j.get("sahip_id") or 0, 0))
+        _run(f"UPDATE {TABLE} SET olusturma = ?, yayin_tarihi = ? WHERE id = ?",
+             (j.get("olusturma", ""), j.get("yayin_tarihi", ""), yeni))
+        ilan_no[j["id"]] = yeni
+        sayilar[0] += 1
+    for b in veri.get("basvurular", []):
+        i, k = ilan_no.get(b["ilan_id"]), uye_no.get(b["kullanici_id"])
+        if i and k and basvur(i, k):
+            _run("UPDATE basvurular SET tarih = ?, durum = ? WHERE ilan_id = ? AND kullanici_id = ?",
+                 (b.get("tarih", ""), b.get("durum", "yeni"), i, k))
+            sayilar[2] += 1
+    return tuple(sayilar)
+
+
+def doluluk():
+    """Veritabanı boyutu (MB) ve kayıtlı CV sayısı / boyutu."""
+    cv = _run("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(cv_veri)), 0) AS boyut FROM kullanicilar WHERE cv_veri <> ''", fetch="one")
+    if _is_pg():
+        toplam = int(_run("SELECT pg_database_size(current_database()) AS b", fetch="one")["b"])
+    else:
+        toplam = os.path.getsize(SQLITE_PATH) if os.path.exists(SQLITE_PATH) else 0
+    return {"mb": round(toplam / 1048576, 1), "cv_sayi": int(cv["n"]), "cv_mb": round(int(cv["boyut"]) * 3 / 4 / 1048576, 1)}

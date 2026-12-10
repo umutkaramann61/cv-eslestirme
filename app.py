@@ -66,6 +66,13 @@ def instagram_kontrol():
             pass
 
 
+@app.before_request
+def buyuk_yedek():
+    # Tam yedek (CV'lerle) büyük olabilir: yalnız yöneticinin yedek yüklemesinde sınır yükseltilir
+    if request.path == "/yonetim/yedek-yukle" and session.get("admin"):
+        request.max_content_length = 300 * 1024 * 1024
+
+
 @app.after_request
 def security_headers(resp):
     resp.headers["Content-Security-Policy"] = f"frame-ancestors {FRAME_ANCESTORS}"
@@ -409,7 +416,7 @@ def admin():
     isverenler = db.kullanicilar("isveren")
     return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum(),
                            isverenler=isverenler, aday_sayisi=len(db.kullanicilar("isarayan")),
-                           sahipler={k["id"]: k for k in isverenler}, basvuru_sayisi=len(db.tum_basvurular()))
+                           sahipler={k["id"]: k for k in isverenler}, basvuru_sayisi=len(db.tum_basvurular()), doluluk=db.doluluk())
 
 
 @app.route("/yonetim/basvurular")
@@ -510,9 +517,14 @@ def ilan_sil(job_id):
 @app.route("/yonetim/yedek")
 @admin_required
 def yedek_indir():
-    data = json.dumps(db.export_jobs(), ensure_ascii=False, indent=2)
+    if request.args.get("tam"):
+        data = json.dumps(db.tam_yedek(), ensure_ascii=False)
+        ad = f"tam_yedek_{time.strftime('%Y-%m-%d')}.json"
+    else:
+        data = json.dumps(db.export_jobs(), ensure_ascii=False, indent=2)
+        ad = "ilanlar_yedek.json"
     return Response(data, mimetype="application/json",
-                    headers={"Content-Disposition": "attachment; filename=ilanlar_yedek.json"})
+                    headers={"Content-Disposition": f"attachment; filename={ad}", "Cache-Control": "no-store"})
 
 
 @app.route("/yonetim/yedek-yukle", methods=["POST"])
@@ -522,6 +534,10 @@ def yedek_yukle():
     f = request.files.get("yedek")
     try:
         items = json.loads(f.read().decode("utf-8"))
+        if isinstance(items, dict) and items.get("surum") == 2:
+            i, k, b = db.tam_yedek_yukle(items)
+            flash(f"Tam yedek yüklendi: {i} ilan, {k} üye, {b} başvuru eklendi.", "basari")
+            return redirect(url_for("admin"))
         assert isinstance(items, list)
         n = 0
         for it in items:
