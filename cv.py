@@ -62,9 +62,16 @@ _TARIH = r"(?:(?:(?:\d{1,2}\s*[./\s]\s*)?(%s)\.?,?\s*[-/]?\s*|(?:\d{1,2}\s*[./-]
 _DEVAM = r"(halen|hâlen|hâlâ|hala|devam|günümüz|bugün|present|current|şu ?an|şimdi)"
 ARALIK = re.compile(r"(?<![\d./])" + _TARIH + r"\s*(?:[-–—−→]|ile\s|(?:işten\s+)?(?:çıkış|bitiş|ayrılış)(?:\s+tarihi)?\s*[:\-–]?)\s*(?:"
                     + _TARIH + "|" + _DEVAM + ")")
-SURE = re.compile(r"(?<!\d)(\d{1,2})\s*(ay|yıl)(?![a-zçğıöşü])")
-EGITIM_BASLIK = re.compile(r"^\W*(eğitim|öğrenim|education|okul|sertifika|kurs|seminer|proje)")
-IS_BASLIK = re.compile(r"deneyim|tecrübe|kariyer|iş geçmiş|çalışma|çalıştığ|staj|experience|iş hayat")
+SURE = re.compile(r"(?<!\d)(\d{1,3})\s*(iş\s*)?(gün|hafta|ay|yıl)(?:ü|lük|lık)?(?![a-zçğıöşü])")
+# Bölüm başlıkları (kısa, rakamsız satırlar). Yalnızca iş/staj bölümündeki tarihler deneyim sayılır.
+EGITIM_BASLIK = re.compile(r"^\W*(eğitim|öğrenim|education|okul|akademik)")
+IS_BASLIK = re.compile(r"deneyim|tecrübe|kariyer|iş geçmiş|çalışma|çalıştığ|staj|experience|iş hayat|^\W*ek bilgi")
+DIGER_BASLIK = re.compile(r"sertifika|kurs|seminer|proje|gönüllü|dil|yabancı|yetenek|beceri|yetkinlik|referans|hobi|ilgi alan|"
+                          r"kişisel|iletişim|hakkımda|ödül|başarı|etkinlik|kulüp|topluluk|bilgisayar|özet|profil|skills|"
+                          r"language|certific|volunteer|reference|ehliyet|askerlik|aktivite")
+EGITIM_EK = ("programı", "bölümü", "yüksekokul", "akademi", "kolej", "college", "school", "yüksek lisans", "doktora", "master")
+IS_KELIMESI = re.compile(r"staj|çalış|a\.ş|ltd|şti|san\.|tic\.|firma|şirket|görev|pozisyon|teknisyen|operatör|sorumlu|uzman|"
+                         r"asistan|eleman|işçi|usta|intern|engineer|technician|mühendis(?!liğ)|fabrika|holding")
 
 
 def _tarih_ay(ad, sayi, yil):
@@ -74,37 +81,72 @@ def _tarih_ay(ad, sayi, yil):
     return int(yil) * 12 + (ay if belli else 7), belli
 
 
+def _sure_ay(m):
+    n, birim = int(m.group(1)), m.group(3)
+    if birim == "yıl":
+        return n * 12
+    if birim == "hafta":
+        return max(1, round(n / 4.3))
+    if birim == "gün":
+        return max(1, round(n / (22 if m.group(2) else 30)))
+    return n
+
+
+def _duzelt(metin):
+    """Farklı tarih yazımlarını tek biçime getir: "2024/07" → "07/2024", "Haziran-Ağustos 2024" → "haziran 2024 - ağustos 2024"."""
+    metin = re.sub(r"(?<![\d./])((?:19|20)\d{2})[./-](0?[1-9]|1[0-2])(?![\d./])", r"\2/\1", metin)
+    return re.sub(r"(?<![a-zçğıöşü])(" + _AY_ADI + r")\.?\s*[-–—]\s*(" + _AY_ADI + r")\.?,?\s+((?:19|20)\d{2})(?!\d)",
+                  r"\1 \3 - \2 \3", metin)
+
+
 def _deneyim_ay(cv_kucuk):
-    """Toplam iş deneyimi (ay): her iş kendi giriş–çıkış tarihi arasında sayılır; bugüne kadar saymak için
-    CV'de açıkça "halen / devam" yazmalıdır. Eğitim bölümü sayılmaz, çakışan işler bir kez sayılır."""
+    """Toplam iş deneyimi (ay): her iş/staj kendi giriş–çıkış tarihi arasında sayılır; bugüne kadar saymak için
+    CV'de açıkça "halen / devam" yazmalıdır. Okul, sertifika, proje, gönüllülük gibi bölümlerdeki tarihler sayılmaz;
+    çakışan işler bir kez sayılır."""
     bugun = date.today().year * 12 + date.today().month
-    satirlar, bolum, bolumler = cv_kucuk.splitlines(), "", []
+    satirlar, bolum, bolumler = _duzelt(cv_kucuk).splitlines(), "", []
     for satir in satirlar:
         if satir.strip() and len(satir.split()) <= 5 and not re.search(r"\d", satir):
             if EGITIM_BASLIK.search(satir):
                 bolum = "egitim"
-            elif IS_BASLIK.search(satir) or re.match(r"\W*ek bilgi", satir):
+            elif re.search(r"gönüllü|volunteer|sosyal sorumluluk", satir):
+                bolum = "diger"
+            elif IS_BASLIK.search(satir):
                 bolum = "is"
+            elif DIGER_BASLIK.search(satir):
+                bolum = "diger"
         bolumler.append(bolum)
+    is_bolumu_var = "is" in bolumler
     metin, aylar, bulunan = "\n".join(satirlar), set(), set()
 
-    def egitim_mi(n, son):
+    def egitim_satiri(satir):
+        return any(k in satir for k in EGITIM_KELIMELERI + EGITIM_EK) and not IS_KELIMESI.search(satir)
+
+    def sayilmaz(n, son):
         satir = " ".join(satirlar[n:son + 1])
-        if re.match(r"\W*(iş )?deneyim", satir):
+        if re.match(r"\W*(iş |staj )?deneyim", satir):
             return False
-        if any(k in satir for k in EGITIM_KELIMELERI) or bolumler[n] == "egitim":
+        if bolumler[n] in ("egitim", "diger") or (is_bolumu_var and bolumler[n] != "is"):
             return True
-        if NOT_ORTALAMASI.search(" ".join(satirlar[son + 1:son + 3])):
+        if egitim_satiri(satir) or NOT_ORTALAMASI.search(" ".join(satirlar[son + 1:son + 3])):
             return True
-        # Bölüm başlığı yoksa tek başına duran tarih satırının komşusuna bak (okul adı alt/üst satırda olabilir)
+        if IS_KELIMESI.search(satir):
+            return False
+        # Satırda tarihten başka bir şey yoksa yakınındaki satır neyse odur (önce üstteki, sonra alttaki)
         kalan = ARALIK.sub("", satir).strip(" ()|,.:;•-–")
-        komsu = " ".join(satirlar[max(0, n - 1):n] + satirlar[son + 1:son + 2])
-        return not bolumler[n] and len(kalan) < 4 and any(k in komsu for k in EGITIM_KELIMELERI)
+        if len(kalan) < 4:
+            for k in (n - 1, son + 1):
+                if 0 <= k < len(satirlar) and satirlar[k].strip():
+                    if IS_KELIMESI.search(satirlar[k]):
+                        return False
+                    if egitim_satiri(satirlar[k]):
+                        return True
+        return False
 
     for m in ARALIK.finditer(metin):
         n, son = metin.count("\n", 0, m.start()), metin.count("\n", 0, m.end())
         bulunan.update(range(n, son + 1))
-        if egitim_mi(n, son):
+        if sayilmaz(n, son):
             continue
         ba, bs, by, sa, ss, sy, _devam = m.groups()
         bas, bas_belli = _tarih_ay(ba, bs, by)
@@ -112,16 +154,16 @@ def _deneyim_ay(cv_kucuk):
         if bas_belli and bit_belli:
             bit += 1  # son ay da çalışılmış sayılır
         elif (sure := SURE.search(" ".join(satirlar[n:son + 1]))):
-            bit = bas + int(sure.group(1)) * (12 if sure.group(2) == "yıl" else 1)
+            bit = bas + _sure_ay(sure)
         elif by == sy:
             bit = bas + (6 if not bas_belli else 1)  # "2020 – 2020": süre bilinmiyor
         if 0 < bit - bas <= 12 * 45:
             aylar.update(range(bas, min(bit, bugun + 1)))
-    for n, satir in enumerate(satirlar):  # "2020 – 2 ay", "2020 (2 ay)"
+    for n, satir in enumerate(satirlar):  # "2020 – 2 ay", "2024 Yaz Stajı (40 iş günü)"
         yil, sure = re.search(r"(?<!\d)((?:19|20)\d{2})(?!\d)", satir), SURE.search(satir)
-        if yil and sure and n not in bulunan and not egitim_mi(n, n):
-            bas = int(yil.group(1)) * 12 + 1
-            aylar.update(range(bas, min(bas + int(sure.group(1)) * (12 if sure.group(2) == "yıl" else 1), bugun + 1)))
+        if yil and sure and n not in bulunan and not sayilmaz(n, n):
+            bas = int(yil.group(1)) * 12 + 6
+            aylar.update(range(bas, min(bas + _sure_ay(sure), bugun + 1)))
     if aylar:
         return len(aylar)
     acik = re.search(r"(\d{1,2})\s*(?:\+\s*)?(yıl|sene|ay)(?:lık|lik)?\s*(?:iş\s*)?(?:deneyim|tecrübe)", cv_kucuk)
