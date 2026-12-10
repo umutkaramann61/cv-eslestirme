@@ -331,3 +331,11 @@ def isveren_gorebilir_mi(isveren_id, aday_id):
     """İşveren bu adayın CV'sini görebilir mi? (aday, işverenin bir ilanına başvurmuşsa)"""
     return bool(_run(f"SELECT b.id FROM basvurular b JOIN {TABLE} i ON i.id = b.ilan_id "
                      "WHERE i.sahip_id = ? AND b.kullanici_id = ?", (isveren_id, aday_id), fetch="one"))
+
+
+def tum_basvurular():
+    """Yönetim paneli: bütün başvurular (yeni önce)."""
+    return _run(f"SELECT b.ilan_id, b.tarih, b.durum, k.id AS kid, k.ad, k.telefon, k.eposta, k.cv_adi, "
+                f"i.baslik, i.firma, i.il, i.durum AS ilan_durum FROM basvurular b "
+                f"JOIN kullanicilar k ON k.id = b.kullanici_id LEFT JOIN {TABLE} i ON i.id = b.ilan_id ORDER BY b.id DESC",
+                fetch="all")

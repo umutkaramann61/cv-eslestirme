@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% set durumlar = {'yeni': ('Yeni', 'bekle'), 'inceleniyor': ('İnceleniyor', 'bekle'), 'gorusme': ('Görüşmeye çağrıldı', 'var'), 'olumsuz': ('Olumsuz', 'yok')} %}
+{% block title %}Başvurular · Yönetim{% endblock %}
+{% block baslik %}Başvurular ({{ toplam }}){% endblock %}
+{% block alt %}<p>Sitedeki bütün ilan başvuruları. Durumu işveren belirler.</p><a class="btn hayalet" href="{{ url_for('admin') }}">← İlan yönetimi</a>{% endblock %}
+{% block ikon %}{{ ikon('liste') }}{% endblock %}
+{% block content %}
+{% if request.args.get('ilan') %}<p><a href="{{ url_for('admin_basvurular') }}">← Bütün başvurular</a></p>{% endif %}
+{% for ilan_id, g in gruplar.items() %}
+<div class="kart">
+  <h2>{% if g.baslik %}{{ g.baslik }}{% else %}Silinmiş ilan{% endif %} <small class="soluk">· {{ g.firma or '' }}{% if g.il %} · {{ g.il }}{% endif %} · {{ g.liste|length }} başvuru</small>
+    {% if g.ilan_durum and g.ilan_durum != 'yayinda' %}<span class="cip yok">İlan kapalı</span>{% endif %}</h2>
+  <div class="tablo-kap"><table class="tablo">
+    <thead><tr><th>Aday</th><th>İletişim</th><th>CV</th><th>Tarih</th><th>Durum</th></tr></thead>
+    <tbody>
+    {% for b in g.liste %}{% set d = durumlar.get(b.durum, ('Yeni', 'bekle')) %}
+    <tr>
+      <td><b>{{ b.ad }}</b></td>
+      <td><a href="tel:{{ b.telefon | replace(' ', '') }}">{{ b.telefon }}</a><br><a href="mailto:{{ b.eposta }}">{{ b.eposta }}</a></td>
+      <td>{% if b.cv_adi %}<a href="{{ url_for('uye.cv_indir', kid=b.kid) }}">CV'yi indir</a>{% else %}<span class="soluk">CV yok</span>{% endif %}</td>
+      <td>{{ b.tarih }}</td>
+      <td><span class="cip {{ d[1] }}">{{ d[0] }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% else %}
+<div class="kart"><p>Henüz başvuru yok.</p><p class="soluk">Üye işverenlerin ilanlarına iş arayanlar "Bu ilana başvur" ile başvurduğunda burada görünür.</p></div>
+{% endfor %}
+{% endblock %}

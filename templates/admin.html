@@ -4,6 +4,7 @@
 {% block baslik %}İlan yönetimi{% endblock %}
 {% block alt %}<div class="dugmeler">
   <a class="btn" href="{{ url_for('ilan_yeni') }}">+ Yeni ilan</a>
+  <a class="btn hayalet" href="{{ url_for('admin_basvurular') }}">Başvurular ({{ basvuru_sayisi }})</a>
   <form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn hayalet">Çıkış</button></form>
 </div>{% endblock %}
 {% block ikon %}{{ ikon('ayar') }}{% endblock %}
@@ -12,6 +13,7 @@
   <li><b>{{ ilanlar|length }}</b><span>toplam ilan</span></li>
   <li><b>{{ ilanlar | selectattr('durum', 'equalto', 'yayinda') | list | length }}</b><span>onaylı</span></li>
   <li><b>{{ bekleyen }}</b><span>onay bekliyor</span></li>
+  <li><a href="{{ url_for('admin_basvurular') }}"><b>{{ basvuru_sayisi }}</b><span>başvuru</span></a></li>
 </ul>
 {% set bekleyen_isveren = isverenler | selectattr('onay', 'equalto', 'bekliyor') | list %}
 {% if bekleyen_isveren %}<div class="uyari bilgi"><b>{{ bekleyen_isveren|length }}</b> işveren hesabı onay bekliyor. <a href="#isverenler">Aşağıdan inceleyin.</a></div>{% endif %}

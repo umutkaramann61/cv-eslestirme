@@ -409,7 +409,21 @@ def admin():
     isverenler = db.kullanicilar("isveren")
     return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum(),
                            isverenler=isverenler, aday_sayisi=len(db.kullanicilar("isarayan")),
-                           sahipler={k["id"]: k for k in isverenler})
+                           sahipler={k["id"]: k for k in isverenler}, basvuru_sayisi=len(db.tum_basvurular()))
+
+
+@app.route("/yonetim/basvurular")
+@admin_required
+def admin_basvurular():
+    liste = db.tum_basvurular()
+    ilan = request.args.get("ilan", "")
+    if ilan.isdigit():
+        liste = [b for b in liste if b["ilan_id"] == int(ilan)]
+    gruplar = {}
+    for b in liste:
+        gruplar.setdefault(b["ilan_id"], {"baslik": b["baslik"], "firma": b["firma"], "il": b["il"],
+                                          "ilan_durum": b["ilan_durum"], "liste": []})["liste"].append(b)
+    return render_template("admin_basvurular.html", gruplar=gruplar, toplam=len(liste))
 
 
 @app.route("/yonetim/kullanici/<int:kid>/onay", methods=["POST"])
