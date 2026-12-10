@@ -16,8 +16,6 @@
   <label>Telefon *<input name="telefon" required maxlength="20" inputmode="tel" value="{{ form.get('telefon', '') }}" placeholder="05xx xxx xx xx" autocomplete="tel"></label>
   <label id="firma-alani">Firma adı *<input name="firma" maxlength="120" value="{{ form.get('firma', '') }}"></label>
   <p class="soluk" id="tur-bilgi"></p>
-  <label class="kutu" id="yas-alani"><input type="checkbox" name="yas_onay" value="1" {% if form.get('yas_onay') %}checked{% endif %}>
-    <span>18 yaşından büyüğüm ya da 18 yaşından küçüğüm ve velimin bilgisi ve izni var. *</span></label>
   {% include "_kvkk_onay.html" %}
   <button class="btn" type="submit">Hesabımı oluştur</button>
 </form>
@@ -29,7 +27,6 @@
     function g() {
       var t = (document.querySelector('[name=tur]:checked') || {}).value;
       f.hidden = t !== 'isveren'; f.querySelector('input').required = t === 'isveren';
-      var y = document.getElementById('yas-alani'); y.hidden = t !== 'isarayan'; y.querySelector('input').required = t === 'isarayan';
       b.textContent = t === 'isveren' ? 'İşveren hesapları okul yönetiminin onayından sonra ilan verebilir ve başvuruları görebilir.'
         : t === 'isarayan' ? 'Başvurduğun işverenler adını, telefonunu, e-postanı ve yüklediğin CV\'yi görür.' : '';
     }

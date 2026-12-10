@@ -215,8 +215,6 @@ def kayit():
             hatalar.append("Telefon numaranı 05xx xxx xx xx biçiminde yaz.")
         if tur == "isveren" and len(firma) < 2:
             hatalar.append("Firma adını yaz.")
-        if tur == "isarayan" and not form.get("yas_onay"):
-            hatalar.append("18 yaşından küçüksen velinin bilgisi ve izniyle üye olabilirsin; ilgili kutuyu işaretle.")
         if not form.get("kvkk"):
             hatalar.append("Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin.")
         if not hatalar:
