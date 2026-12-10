@@ -15,7 +15,7 @@
 {% if ilan.sahip_id %}
 <div class="basvur-kutu">
   {% if uye and uye.tur == 'isarayan' and ilan.id in (basvurulan or []) %}<span class="cip var">✓ Başvurdun</span> <a href="{{ url_for('uye.hesabim') }}">Başvurularım</a>
-  {% elif uye and uye.tur == 'isveren' %}<span class="soluk">Siteden başvuru: iş arayan hesabıyla yapılır.</span>
+  {% elif uye and uye.tur == 'isveren' and not yetkili(uye) %}<span class="soluk">Siteden başvuru: iş arayan hesabıyla yapılır.</span>
   {% elif uye %}<form method="post" action="{{ url_for('uye.basvur', ilan_id=ilan.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn">Bu ilana başvur</button></form>
     <small class="soluk">İşveren adını, telefonunu, e-postanı ve CV'ni görür.</small>
   {% else %}<a class="btn" href="{{ url_for('uye.giris', tur='isarayan', sonra=url_for('ilanlar') ~ '#ilan-' ~ ilan.id) }}">Başvurmak için giriş yap</a>

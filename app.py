@@ -52,7 +52,7 @@ def inject_globals():
         session["csrf"] = secrets.token_hex(16)
     return {"SITE_ADI": SITE_ADI, "OKUL_ADI": OKUL_ADI, "S": S,
             "csrf_token": session["csrf"], "is_admin": session.get("admin", False),
-            "uye": uyelik.kullanici() if session.get("uid") else None, "uyelik_acik": uyelik.acik(),
+            "uye": uyelik.kullanici() if session.get("uid") else None, "yetkili": uyelik.yetkili, "uyelik_acik": uyelik.acik(),
             "deneyim_etiketi": dict(S.DENEYIM_SECENEKLERI)}
 
 

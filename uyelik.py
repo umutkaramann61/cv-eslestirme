@@ -6,6 +6,7 @@ Kod sunucuda saklanmaz; oturum çerezinde yalnızca gizli anahtarla imzalanmış
 import base64
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import time
@@ -53,6 +54,19 @@ def _ozet(eposta_adr, kod):
     return hmac.new(current_app.secret_key.encode(), f"{eposta_adr}|{kod}".encode(), hashlib.sha256).hexdigest()
 
 
+def yetkili(u):
+    """Render'daki ADMIN_EPOSTA ayarında yazan e-postalar: yönetim paneli + iş arayan/işveren arasında geçiş."""
+    liste = {x.strip().lower() for x in os.environ.get("ADMIN_EPOSTA", "").split(",") if x.strip()}
+    return bool(u and u["eposta"].lower() in liste)
+
+
+def _oturum_ac(u):
+    session["uid"] = u["id"]
+    session.permanent = True
+    if yetkili(u):
+        session["admin"] = True
+
+
 def kullanici():
     kid = session.get("uid")
     return db.kullanici_bul(kid=kid) if kid else None
@@ -67,6 +81,9 @@ def giris_gerekli(tur=None):
                 session.pop("uid", None)
                 flash("Devam etmek için giriş yapın.", "bilgi")
                 return redirect(url_for("uye.giris", tur=tur or "", sonra=request.full_path))
+            if tur and u["tur"] != tur and yetkili(u):  # yönetici: istenen bölüme kendiliğinden geçer
+                db.kullanici_tur(u["id"], tur)
+                u = kullanici()
             if tur and u["tur"] != tur:
                 flash(f"Bu sayfa {TURLER[tur].lower()} hesapları içindir.", "hata")
                 return redirect(url_for("uye.hesabim"))
@@ -148,8 +165,7 @@ def kod():
         _denemeler.pop(k["eposta"], None)
         u = db.kullanici_bul(eposta=k["eposta"])
         if u:
-            session["uid"] = u["id"]
-            session.permanent = True
+            _oturum_ac(u)
             return redirect(k.get("sonra") or url_for("uye.hesabim"))
         session["yeni"] = {"eposta": k["eposta"], "tur": k.get("tur", ""), "sonra": k.get("sonra", ""), "son": time.time() + 3600}
         return redirect(url_for("uye.kayit"))
@@ -184,9 +200,11 @@ def kayit():
             else:
                 u = db.kullanici_ekle(y["eposta"], tur, ad, tel, firma if tur == "isveren" else "")
                 session.pop("yeni", None)
-                session["uid"] = u["id"]
-                session.permanent = True
-                if tur == "isveren":
+                _oturum_ac(u)
+                if yetkili(u):
+                    db.kullanici_tur(u["id"], tur)
+                    flash("Hesabın oluşturuldu. Yönetici olarak tüm bölümlere girebilirsin.", "basari")
+                elif tur == "isveren":
                     flash("Hesabın oluşturuldu. Okul yönetimi hesabını onaylayınca ilan verebilir ve başvuruları görebilirsin.", "basari")
                 else:
                     flash("Hesabın oluşturuldu. CV'ni yükle; ilanlara tek tıkla başvurabilirsin.", "basari")
@@ -200,6 +218,7 @@ def kayit():
 def cikis():
     _check_csrf()
     session.pop("uid", None)
+    session.pop("admin", None)
     return redirect(url_for("index"))
 
 
@@ -207,9 +226,22 @@ def cikis():
 @bp.route("/hesabim")
 @giris_gerekli()
 def hesabim(u):
+    if yetkili(u):
+        session["admin"] = True
     if u["tur"] == "isveren":
         return render_template("hesap_isveren.html", u=u, ilanlar=db.sahip_ilanlari(u["id"]))
     return render_template("hesap_aday.html", u=u, basvurular=db.basvurularim(u["id"]))
+
+
+@bp.route("/hesabim/tur", methods=["POST"])
+@giris_gerekli()
+def tur_degistir(u):
+    _check_csrf()
+    tur = request.form.get("tur", "")
+    if yetkili(u) and tur in TURLER:
+        db.kullanici_tur(u["id"], tur)
+        flash(f"{TURLER[tur]} görünümüne geçtin.", "basari")
+    return redirect(url_for("uye.hesabim"))
 
 
 @bp.route("/hesabim/bilgiler", methods=["POST"])
@@ -327,6 +359,9 @@ def _isveren_onayli(u):
 def ilan_yeni(u):
     from app import _form_as_job, validate_job
     if not _isveren_onayli(u):
+        return redirect(url_for("uye.hesabim"))
+    if not u["firma"]:
+        flash("Önce aşağıdaki \"Hesap bilgilerim\" bölümünden firma adını yaz.", "hata")
         return redirect(url_for("uye.hesabim"))
     if request.method == "POST":
         _check_csrf()

@@ -251,6 +251,10 @@ def kullanici_guncelle(kid, ad, telefon, firma=None):
         _run("UPDATE kullanicilar SET ad = ?, telefon = ?, firma = ? WHERE id = ?", (ad, telefon, firma, kid))
 
 
+def kullanici_tur(kid, tur):
+    _run("UPDATE kullanicilar SET tur = ?, onay = 'onayli' WHERE id = ?", (tur, kid))
+
+
 def kullanici_onay(kid, onay):
     _run("UPDATE kullanicilar SET onay = ? WHERE id = ? AND tur = 'isveren'", (onay, kid))
 
