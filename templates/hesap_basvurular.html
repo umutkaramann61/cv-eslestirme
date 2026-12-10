@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% set durumlar = [('yeni', 'Yeni'), ('inceleniyor', 'İnceleniyor'), ('gorusme', 'Görüşmeye çağrıldı'), ('olumsuz', 'Olumsuz')] %}
+{% block title %}Başvurular{% endblock %}
+{% block baslik %}Başvurular ({{ basvurular|length }}){% endblock %}
+{% block alt %}<p>{{ ilan.baslik }} · {{ ilan.il }}{% if ilan.ilce %} / {{ ilan.ilce }}{% endif %}</p><a class="btn hayalet" href="{{ url_for('uye.hesabim') }}">← İlanlarım</a>{% endblock %}
+{% block ikon %}{{ ikon('liste') }}{% endblock %}
+{% block content %}
+{% if basvurular %}
+<p class="soluk">Uygunluk puanı adayın CV'sine göre otomatik hesaplanır ve yalnızca yol gösterir. Seçtiğin durumu aday kendi hesabında görür.</p>
+<div class="aday-liste">
+{% for b in basvurular %}
+<article class="kart aday">
+  {% if b.skor is not none %}<div class="skor {{ 'yuksek' if b.skor >= 70 else ('orta' if b.skor >= 40 else 'dusuk') }}" style="--p: {{ b.skor }}"><b>{{ b.skor }}</b><small>/100</small></div>{% endif %}
+  <div class="aday-bilgi">
+    <h3>{{ b.ad }}</h3>
+    <p>📞 <a href="tel:{{ b.telefon | replace(' ', '') }}">{{ b.telefon }}</a> · ✉ <a href="mailto:{{ b.eposta }}">{{ b.eposta }}</a></p>
+    <p class="soluk">Başvuru: {{ b.tarih }}{% if b.cv_adi %} · <a href="{{ url_for('uye.cv_indir', kid=b.kid) }}">CV'yi indir ({{ b.cv_adi }})</a>{% else %} · CV'sini silmiş{% endif %}</p>
+  </div>
+  <form method="post" action="{{ url_for('uye.basvuru_isaretle', ilan_id=ilan.id, kid=b.kid) }}" class="durum-sec">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <select name="durum" aria-label="Başvuru durumu" onchange="this.form.submit()">
+      {% for v, ad in durumlar %}<option value="{{ v }}" {% if b.durum == v %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn ikincil">Kaydet</button></noscript>
+  </form>
+</article>
+{% endfor %}
+</div>
+{% else %}
+<div class="kart"><p>Bu ilana henüz başvuru yok.</p><p class="soluk">İlan yayındaysa iş arayanlar "Bu ilana başvur" düğmesiyle başvurur; başvurular burada görünür.</p></div>
+{% endif %}
+{% endblock %}

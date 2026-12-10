@@ -20,6 +20,7 @@ import db
 import instagram
 import matcher
 import secenekler as S
+import uyelik
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -40,6 +41,9 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 FRAME_ANCESTORS = os.environ.get("FRAME_ANCESTORS", "*")
 
 db.init_db(seed_file=os.path.join(BASE_DIR, "ornek_ilanlar.json"))
+db.init_uyelik()
+app.register_blueprint(uyelik.bp)
+app.permanent_session_lifetime = 30 * 24 * 3600
 
 
 @app.context_processor
@@ -48,6 +52,7 @@ def inject_globals():
         session["csrf"] = secrets.token_hex(16)
     return {"SITE_ADI": SITE_ADI, "OKUL_ADI": OKUL_ADI, "S": S,
             "csrf_token": session["csrf"], "is_admin": session.get("admin", False),
+            "uye": uyelik.kullanici() if session.get("uid") else None, "uyelik_acik": uyelik.acik(),
             "deneyim_etiketi": dict(S.DENEYIM_SECENEKLERI)}
 
 
@@ -166,7 +171,9 @@ def ilanlar():
     jobs = db.list_jobs()
     if il:
         jobs = [j for j in jobs if j.get("il") == il]
-    return render_template("ilanlar.html", ilanlar=jobs, secili_il=il)
+    u = uyelik.kullanici() if session.get("uid") else None
+    basvurulan = db.basvurulan_ilanlar(u["id"]) if u and u["tur"] == "isarayan" else set()
+    return render_template("ilanlar.html", ilanlar=jobs, secili_il=il, basvurulan=basvurulan)
 
 
 @app.route("/is-ara")
@@ -399,7 +406,21 @@ def admin():
     bekleyen = sum(1 for j in jobs if j["durum"] == "bekliyor")
     for j in jobs:
         j["kalan"] = db.kalan_gun(j)
-    return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum())
+    isverenler = db.kullanicilar("isveren")
+    return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum(),
+                           isverenler=isverenler, aday_sayisi=len(db.kullanicilar("isarayan")),
+                           sahipler={k["id"]: k for k in isverenler})
+
+
+@app.route("/yonetim/kullanici/<int:kid>/onay", methods=["POST"])
+@admin_required
+def kullanici_onay(kid):
+    check_csrf()
+    onay = request.form.get("onay", "")
+    if onay in ("onayli", "red", "bekliyor"):
+        db.kullanici_onay(kid, onay)
+        flash({"onayli": "İşveren hesabı onaylandı.", "red": "İşveren hesabı reddedildi."}.get(onay, "Güncellendi."), "basari")
+    return redirect(url_for("admin") + "#isverenler")
 
 
 @app.route("/yonetim/instagram/cek", methods=["POST"])

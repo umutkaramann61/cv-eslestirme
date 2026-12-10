@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ SITE_ADI }}{% endblock %} · {{ OKUL_ADI }}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261207b">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261210">
 </head>
 <body>
 <header class="ust">
@@ -14,6 +14,8 @@
       <a href="{{ url_for('is_ara') }}" {% if request.endpoint == 'is_ara' or request.endpoint in ('cv_yukle', 'form_doldur', 'cv_eslestir', 'cv_guncelle') %}aria-current="page"{% endif %}>İş Arıyorum</a>
       <a href="{{ url_for('ilan_ver') }}" {% if request.endpoint == 'ilan_ver' %}aria-current="page"{% endif %}>İlan Ver</a>
       <a href="{{ url_for('ilanlar') }}" {% if request.endpoint == 'ilanlar' %}aria-current="page"{% endif %}>İlanlar</a>
+      {% if uye %}<a href="{{ url_for('uye.hesabim') }}" class="hesap-link" {% if request.blueprint == 'uye' %}aria-current="page"{% endif %}>Hesabım</a>
+      {% elif uyelik_acik %}<a href="{{ url_for('uye.giris') }}" class="hesap-link" {% if request.blueprint == 'uye' %}aria-current="page"{% endif %}>Giriş yap</a>{% endif %}
       {% if is_admin %}<a href="{{ url_for('admin') }}" {% if request.endpoint == 'admin' %}aria-current="page"{% endif %}>Yönetim</a>{% endif %}
     </nav>
   </div>
@@ -31,7 +33,7 @@
   {% block content %}{% endblock %}
 </main>
 <footer class="alt"><div class="kap">
-  İş arayan bilgileri kaydedilmez; yalnızca eşleştirme için anlık olarak işlenir.
+  CV eşleştirmede bilgilerin kaydedilmez; yalnızca anlık olarak işlenir. Üye olursan hesap ve başvuru bilgilerin saklanır.
   · <a href="{{ url_for('kvkk') }}">Kişisel verilerin korunması</a>
   {% if not is_admin %}· <a href="{{ url_for('admin_login') }}">Yönetici girişi</a>{% endif %}
 </div></footer>

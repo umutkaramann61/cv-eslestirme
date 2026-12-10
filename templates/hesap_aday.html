@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% set durumlar = {'yeni': ('Gönderildi', 'bekle'), 'inceleniyor': ('İnceleniyor', 'bekle'), 'gorusme': ('Görüşmeye çağrıldın', 'var'), 'olumsuz': ('Olumsuz', 'yok')} %}
+{% block title %}Hesabım{% endblock %}
+{% block baslik %}Merhaba {{ u.ad.split(' ')[0] }}{% endblock %}
+{% block alt %}<p>İş arayan hesabı · {{ u.eposta }}</p>
+<form method="post" action="{{ url_for('uye.cikis') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn hayalet">Çıkış</button></form>{% endblock %}
+{% block ikon %}{{ ikon('cv') }}{% endblock %}
+{% block content %}
+<div class="kart">
+  <h2>CV'm</h2>
+  {% if u.cv_var %}
+    <p>📄 <a href="{{ url_for('uye.cv_indir', kid=u.id) }}">{{ u.cv_adi }}</a> <span class="soluk">· {{ u.cv_tarih }}</span></p>
+  {% else %}
+    <div class="uyari bilgi">İlanlara başvurmak için önce CV'ni yükle.{% if request.args.get('basvur') %} Yükleyince ilana geri döner, "Bu ilana başvur"a basarsın.{% endif %}</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('uye.cv_yukle') }}" enctype="multipart/form-data" class="satir">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    {% if request.args.get('basvur', '').isdigit() %}<input type="hidden" name="sonra" value="{{ url_for('ilanlar') }}#ilan-{{ request.args.basvur }}">{% endif %}
+    <input type="file" name="cv_dosya" accept=".pdf,.docx,.txt" required aria-label="CV dosyası">
+    <button class="btn">{{ 'CV\'mi değiştir' if u.cv_var else 'CV\'mi yükle' }}</button>
+  </form>
+  {% if u.cv_var %}<form method="post" action="{{ url_for('uye.cv_yukle') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="sil" value="1"><button class="link-btn">CV'mi sil</button></form>{% endif %}
+  <p class="soluk">PDF, Word (.docx) veya .txt, en fazla 3 MB. Başvurduğun işverenler bu CV'yi görür.</p>
+</div>
+
+<div class="kart">
+  <h2>Başvurularım ({{ basvurular|length }})</h2>
+  {% if basvurular %}
+  <ul class="basvuru-liste">
+    {% for b in basvurular %}{% set d = durumlar.get(b.durum, ('Gönderildi', 'bekle')) %}
+    <li>
+      <div>{% if b.baslik %}<a href="{{ url_for('ilanlar') }}#ilan-{{ b.ilan_id }}"><b>{{ b.baslik }}</b></a><br><span class="soluk">{{ b.firma }} · {{ b.il }}{% if b.ilce %} / {{ b.ilce }}{% endif %} · {{ b.tarih }}</span>
+           {% else %}<b>Kaldırılmış ilan</b><br><span class="soluk">{{ b.tarih }}</span>{% endif %}</div>
+      <div class="sag"><span class="cip {{ d[1] }}">{{ d[0] }}</span>{% if b.ilan_durum and b.ilan_durum != 'yayinda' %} <span class="cip yok">İlan kapandı</span>{% endif %}
+        <form method="post" action="{{ url_for('uye.geri_al', ilan_id=b.ilan_id) }}" onsubmit="return confirm('Başvurun geri alınsın mı?')"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="link-btn">Geri al</button></form></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="soluk">Henüz başvurun yok. <a href="{{ url_for('ilanlar') }}">İlanlara göz at</a>; "Bu ilana başvur" düğmesi olan ilanlara tek tıkla başvurabilirsin.</p>
+  {% endif %}
+  <a class="btn ikincil" href="{{ url_for('is_ara') }}">Bana uygun ilanları bul</a>
+</div>
+{% include "_hesap_bilgi.html" %}
+{% endblock %}

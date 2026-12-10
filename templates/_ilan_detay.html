@@ -12,4 +12,13 @@
 </blockquote>
 {% endif %}
 {% if ilan.ilan_detayi %}<p class="metin">{{ ilan.ilan_detayi }}</p>{% endif %}
-{% if ilan.basvuru %}<p><b>Başvuru:</b> {% if ilan.basvuru == ilan.instagram %}<a href="{{ ilan.basvuru }}" target="_blank" rel="noopener">Instagram gönderisindeki bilgilerle başvurun ↗</a>{% elif ilan.basvuru.startswith('http') %}<a href="{{ ilan.basvuru }}" target="_blank" rel="noopener">Başvuru sayfasını aç ↗</a>{% else %}{{ ilan.basvuru }}{% endif %}</p>{% endif %}
+{% if ilan.sahip_id %}
+<div class="basvur-kutu">
+  {% if uye and uye.tur == 'isarayan' and ilan.id in (basvurulan or []) %}<span class="cip var">✓ Başvurdun</span> <a href="{{ url_for('uye.hesabim') }}">Başvurularım</a>
+  {% elif uye and uye.tur == 'isveren' %}<span class="soluk">Siteden başvuru: iş arayan hesabıyla yapılır.</span>
+  {% elif uye %}<form method="post" action="{{ url_for('uye.basvur', ilan_id=ilan.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn">Bu ilana başvur</button></form>
+    <small class="soluk">İşveren adını, telefonunu, e-postanı ve CV'ni görür.</small>
+  {% else %}<a class="btn" href="{{ url_for('uye.giris', tur='isarayan', sonra=url_for('ilanlar') ~ '#ilan-' ~ ilan.id) }}">Başvurmak için giriş yap</a>
+    <small class="soluk">E-postana gelen kodla giriş yapılır, şifre yok.</small>{% endif %}
+</div>
+{% elif ilan.basvuru %}<p><b>Başvuru:</b> {% if ilan.basvuru == ilan.instagram %}<a href="{{ ilan.basvuru }}" target="_blank" rel="noopener">Instagram gönderisindeki bilgilerle başvurun ↗</a>{% elif ilan.basvuru.startswith('http') %}<a href="{{ ilan.basvuru }}" target="_blank" rel="noopener">Başvuru sayfasını aç ↗</a>{% else %}{{ ilan.basvuru }}{% endif %}</p>{% endif %}

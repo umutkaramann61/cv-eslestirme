@@ -66,6 +66,19 @@ Sitenin iki bölümü var:
 4. **Apply** → birkaç dakika sonra siteniz şu gibi bir adreste yayında olur:
    `https://cv-eslestirme.onrender.com`
 
+### Adım D — Üyelik için e-posta (isteğe bağlı, ücretsiz)
+Üyelik (iş arayan / işveren girişi) e-postaya gelen 6 haneli kodla çalışır. Kodlar Brevo'nun ücretsiz paketiyle gönderilir (günde 300 e-posta).
+1. <https://www.brevo.com> → ücretsiz üye olun (okul/dernek e-postasıyla).
+2. **Senders, domains & dedicated IPs → Senders** bölümünde gönderen adresi ekleyip e-postadaki bağlantıyla doğrulayın.
+3. **SMTP & API → API Keys** → yeni anahtar oluşturun.
+4. Render → cv-eslestirme → **Environment** bölümüne ekleyin:
+   | Ad | Ne yazılacak |
+   |---|---|
+   | `BREVO_API_KEY` | Brevo'dan aldığınız anahtar |
+   | `MAIL_GONDEREN` | Brevo'da doğruladığınız gönderen e-posta |
+   | `MAIL_AD` | (isteğe bağlı) e-postalarda görünecek ad |
+Bu ayarlar girilmeden canlı sitede üyelik kapalıdır ("Giriş yap" görünmez). Yeni işveren hesaplarını yönetim panelindeki **Üye işverenler** bölümünden onaylayın.
+
 > Ücretsiz planda site 15 dk kullanılmazsa uyur; ilk ziyaret ~30–50 saniye sürebilir, sonra hızlanır.
 
 ---

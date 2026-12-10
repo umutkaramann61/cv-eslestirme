@@ -1,0 +1,15 @@
+<details class="kart hesap-bilgi">
+  <summary><b>Hesap bilgilerim</b> <span class="soluk">· {{ u.ad }} · {{ u.telefon }} · {{ u.eposta }}</span></summary>
+  <form method="post" action="{{ url_for('uye.bilgiler') }}" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="ikili">
+      <label>Ad soyad<input name="ad" required maxlength="80" value="{{ u.ad }}"></label>
+      <label>Telefon<input name="telefon" required maxlength="20" value="{{ u.telefon }}"></label>
+      {% if u.tur == 'isveren' %}<label>Firma adı<input name="firma" required maxlength="120" value="{{ u.firma }}"></label>{% endif %}
+    </div>
+    <button class="btn ikincil">Kaydet</button>
+  </form>
+  <form method="post" action="{{ url_for('uye.hesap_sil') }}" onsubmit="return confirm('Hesabın, CV\'n ve başvuruların kalıcı olarak silinsin mi? Bu geri alınamaz.')">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="link-btn">Hesabımı sil</button>
+  </form>
+</details>

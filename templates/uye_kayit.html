@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% block title %}Üye ol{% endblock %}
+{% block baslik %}Hesabını oluştur{% endblock %}
+{% block alt %}<p>{{ eposta }} doğrulandı. Son olarak birkaç bilgi.</p>{% endblock %}
+{% block ikon %}{{ ikon('form') }}{% endblock %}
+{% block content %}
+<form class="kart dar form" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <fieldset class="secenek-grup tur-sec">
+    <legend>Hesap türü *</legend>
+    <label class="kutu"><input type="radio" name="tur" value="isarayan" required {% if form.get('tur') == 'isarayan' %}checked{% endif %}> İş arıyorum</label>
+    <label class="kutu"><input type="radio" name="tur" value="isveren" {% if form.get('tur') == 'isveren' %}checked{% endif %}> İşverenim</label>
+  </fieldset>
+  <label>Ad soyad *<input name="ad" required maxlength="80" value="{{ form.get('ad', '') }}" autocomplete="name"></label>
+  <label>Telefon *<input name="telefon" required maxlength="20" inputmode="tel" value="{{ form.get('telefon', '') }}" placeholder="05xx xxx xx xx" autocomplete="tel"></label>
+  <label id="firma-alani">Firma adı *<input name="firma" maxlength="120" value="{{ form.get('firma', '') }}"></label>
+  <p class="soluk" id="tur-bilgi"></p>
+  {% include "_kvkk_onay.html" %}
+  <button class="btn" type="submit">Hesabımı oluştur</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var f = document.getElementById('firma-alani'), b = document.getElementById('tur-bilgi');
+    function g() {
+      var t = (document.querySelector('[name=tur]:checked') || {}).value;
+      f.hidden = t !== 'isveren'; f.querySelector('input').required = t === 'isveren';
+      b.textContent = t === 'isveren' ? 'İşveren hesapları okul yönetiminin onayından sonra ilan verebilir ve başvuruları görebilir.'
+        : t === 'isarayan' ? 'Başvurduğun işverenler adını, telefonunu, e-postanı ve yüklediğin CV\'yi görür.' : '';
+    }
+    document.querySelectorAll('[name=tur]').forEach(function (r) { r.addEventListener('change', g); }); g();
+  })();
+</script>
+{% endblock %}

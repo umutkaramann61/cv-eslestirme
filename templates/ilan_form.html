@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% from "_ikon.html" import ikon %}
-{% set basliklar = {'isletme': 'İlan Ver (İşletme)', 'yeni': 'Yeni ilan', 'duzenle': 'İlanı düzenle'} %}
+{% set basliklar = {'isletme': 'İlan Ver (İşletme)', 'yeni': 'Yeni ilan', 'duzenle': 'İlanı düzenle', 'uye': 'Yeni ilan ver'} %}
+{% set yonetici = mod in ('yeni', 'duzenle') %}
 {% block title %}{{ basliklar[mod] }}{% endblock %}
 {% block baslik %}{{ basliklar[mod] }}{% endblock %}
-{% block alt %}{% if mod == 'isletme' %}<p>İlanınız okul yönetimi tarafından kontrol edildikten sonra yayına girer.</p>{% endif %}{% endblock %}
+{% block alt %}{% if mod == 'isletme' %}<p>İlanınız okul yönetimi tarafından kontrol edildikten sonra yayına girer.{% if uyelik_acik %} <a href="{{ url_for('uye.giris', tur='isveren') }}">İşveren olarak üye olursanız</a> başvuruları sitede görürsünüz.{% endif %}</p>{% elif mod == 'uye' %}<p>{{ ilan.firma }} · İlan, okul yönetimi kontrol edince yayına girer. Başvurular hesabında görünür.</p>{% endif %}{% endblock %}
 {% block ikon %}{{ ikon('fabrika') }}{% endblock %}
 {% block content %}
 
 <form class="kart form" method="post"
-      action="{{ url_for('ilan_ver') if mod == 'isletme' else (url_for('ilan_yeni') if mod == 'yeni' else url_for('ilan_duzenle', job_id=ilan.id)) }}">
+      action="{{ url_for('uye.ilan_yeni') if mod == 'uye' else url_for('ilan_ver') if mod == 'isletme' else (url_for('ilan_yeni') if mod == 'yeni' else url_for('ilan_duzenle', job_id=ilan.id)) }}">
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
   <input type="text" name="web_sitesi" class="tuzak" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-  {% if mod != 'isletme' %}
+  {% if yonetici %}
   <div class="ig-kutu">
     <label>Instagram gönderisi linki <small>(isteğe bağlı — ilan sayfasında gönderinin kendisi görünür)</small>
       <input name="instagram" value="{{ ilan.instagram or '' }}" placeholder="https://www.instagram.com/p/…"></label>
@@ -22,10 +23,10 @@
   </div>
   {% endif %}
 
-  <h2>İşletme bilgileri</h2>
+  <h2>{{ 'Konum' if mod == 'uye' else 'İşletme bilgileri' }}</h2>
   <div class="ikili">
-    <label>Firma adı *<input name="firma" required value="{{ ilan.firma or '' }}"></label>
-    <label>İletişim (yetkili, telefon / e-posta){% if mod == 'isletme' %} *{% endif %}<input name="iletisim" {% if mod == 'isletme' %}required{% endif %} value="{{ ilan.iletisim or '' }}" placeholder="Ayşe Yılmaz – 0216 … / ik@firma.com"></label>
+    {% if mod == 'uye' %}<input type="hidden" name="firma" value="{{ ilan.firma }}">{% else %}<label>Firma adı *<input name="firma" required value="{{ ilan.firma or '' }}"></label>
+    <label>İletişim (yetkili, telefon / e-posta){% if mod == 'isletme' %} *{% endif %}<input name="iletisim" {% if mod == 'isletme' %}required{% endif %} value="{{ ilan.iletisim or '' }}" placeholder="Ayşe Yılmaz – 0216 … / ik@firma.com"></label>{% endif %}
     {% with il=ilan.il, ilce=ilan.ilce, zorunlu=True %}{% include "_il_ilce.html" %}{% endwith %}
     <label>Sektör *
       <select name="sektor" required>
@@ -79,10 +80,10 @@
 
   <label>İlan detayı <small>(iş tanımı, çalışma saatleri, deneyimli/deneyimsiz, yan haklar…)</small>
     <textarea name="ilan_detayi" rows="6">{{ ilan.ilan_detayi or '' }}</textarea></label>
-  <label>Başvuru yolu{% if mod == 'isletme' %} *{% endif %} <small>(başvuru linki, e-posta veya telefon — iş arayanlar bunu görür)</small>
-    <input name="basvuru" {% if mod == 'isletme' %}required{% endif %} value="{{ ilan.basvuru or '' }}" placeholder="https://… veya ik@firma.com"></label>
+  {% if mod != 'uye' %}<label>Başvuru yolu{% if mod == 'isletme' %} *{% endif %} <small>(başvuru linki, e-posta veya telefon — iş arayanlar bunu görür)</small>
+    <input name="basvuru" {% if mod == 'isletme' %}required{% endif %} value="{{ ilan.basvuru or '' }}" placeholder="https://… veya ik@firma.com"></label>{% endif %}
 
-  {% if mod != 'isletme' %}
+  {% if yonetici %}
   <label>Durum
     <select name="durum">
       {% for v, ad in [('yayinda', 'Yayında'), ('bekliyor', 'Onay bekliyor'), ('pasif', 'Pasif (gizli)')] %}
@@ -93,8 +94,8 @@
 
   {% if mod == 'isletme' %}{% include "_kvkk_onay.html" %}
   {% endif %}<div class="dugmeler">
-    <button class="btn" type="submit">{{ 'İlanı gönder' if mod == 'isletme' else 'Kaydet' }}</button>
-    {% if mod != 'isletme' %}<a class="btn ikincil" href="{{ url_for('admin') }}">Vazgeç</a>{% endif %}
+    <button class="btn" type="submit">{{ 'Kaydet' if yonetici else 'İlanı gönder' }}</button>
+    {% if yonetici %}<a class="btn ikincil" href="{{ url_for('admin') }}">Vazgeç</a>{% elif mod == 'uye' %}<a class="btn ikincil" href="{{ url_for('uye.hesabim') }}">Vazgeç</a>{% endif %}
   </div>
 </form>
 {% endblock %}

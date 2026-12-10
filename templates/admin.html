@@ -13,6 +13,8 @@
   <li><b>{{ ilanlar | selectattr('durum', 'equalto', 'yayinda') | list | length }}</b><span>onaylı</span></li>
   <li><b>{{ bekleyen }}</b><span>onay bekliyor</span></li>
 </ul>
+{% set bekleyen_isveren = isverenler | selectattr('onay', 'equalto', 'bekliyor') | list %}
+{% if bekleyen_isveren %}<div class="uyari bilgi"><b>{{ bekleyen_isveren|length }}</b> işveren hesabı onay bekliyor. <a href="#isverenler">Aşağıdan inceleyin.</a></div>{% endif %}
 {% if bekleyen %}<div class="uyari bilgi"><b>{{ bekleyen }}</b> ilan onay bekliyor. İncelemek için "Düzenle"ye, yayına almak için "Onayla"ya basın.</div>{% endif %}
 
 {% set dolan = ilanlar | selectattr('durum', 'equalto', 'yayinda') | selectattr('kalan') | selectattr('kalan', 'lt', 0) | list | length %}
@@ -24,7 +26,7 @@
   <tbody>
   {% for i in ilanlar %}
   <tr>
-    <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span></td>
+    <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span>{% if i.sahip_id %} <span class="cip var" title="Üye işverenin ilanı; başvurular sitede toplanır">Üye işveren</span>{% endif %}</td>
     <td>{{ i.il }}{% if i.ilce %} / {{ i.ilce }}{% endif %}</td>
     <td>{{ i.olusturma }}</td>
     <td>{% if i.durum == 'yayinda' and i.kalan is not none and i.kalan < 0 %}<span class="cip yok">Süresi doldu</span>
@@ -49,6 +51,30 @@
   {% else %}<tr><td colspan="5">Henüz ilan yok.</td></tr>{% endfor %}
   </tbody>
 </table>
+</div>
+<div class="kart" id="isverenler">
+  <h2>Üye işverenler ({{ isverenler|length }}) <small class="soluk">· {{ aday_sayisi }} iş arayan üye</small></h2>
+  <p class="soluk">Onayladığınız işverenler ilan verebilir ve ilanlarına gelen başvuruları (aday adı, telefonu, e-postası, CV'si) görür.
+    Firmanın gerçek olduğundan emin olmak için gerekirse telefonla arayın.</p>
+  {% if isverenler %}
+  <div class="tablo-kap"><table class="tablo">
+    <thead><tr><th>Firma</th><th>Yetkili</th><th>Üyelik</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+    {% for k in isverenler %}
+    <tr>
+      <td><b>{{ k.firma }}</b></td>
+      <td>{{ k.ad }}<br><span class="soluk">{{ k.telefon }} · {{ k.eposta }}</span></td>
+      <td>{{ k.olusturma }}</td>
+      <td>{% if k.onay == 'onayli' %}<span class="cip var">Onaylı</span>{% elif k.onay == 'red' %}<span class="cip yok">Reddedildi</span>{% else %}<span class="cip bekle">Onay bekliyor</span>{% endif %}</td>
+      <td class="islem">
+        {% if k.onay != 'onayli' %}<form method="post" action="{{ url_for('kullanici_onay', kid=k.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="onay" value="onayli"><button class="link-btn yesil">Onayla</button></form>{% endif %}
+        {% if k.onay != 'red' %}<form method="post" action="{{ url_for('kullanici_onay', kid=k.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="onay" value="red"><button class="link-btn">Reddet</button></form>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p>Henüz üye işveren yok.</p>{% endif %}
 </div>
 <div class="kart">
   <h2><span class="ig-rozet">IG</span> Instagram otomatik aktarım</h2>

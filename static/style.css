@@ -261,3 +261,17 @@ main > .sayilar { margin-bottom: 20px; } .tablo td:nth-child(3) { white-space: n
 @media (max-width: 720px) { .iki-sutun { grid-template-columns: 1fr; } .bant-ikon .ikon { width: 60px; height: 60px; } .bant-ic { padding-top: 22px; padding-bottom: 22px; } .ilan-satir .etiketler .etiket { display: none; } }
 @media (max-width: 460px) { .suzgec { flex-direction: column; } .suzgec select { width: 100%; } .suzgec .satir { display: block; } }
 .metin-sayfa { margin-left: auto; margin-right: auto; } fieldset.secenek-grup { padding-bottom: 14px; }
+
+/* ================= Üyelik ================= */
+.ust nav .hesap-link { background: var(--vurgu); color: #1b1204; padding: 5px 12px; border-radius: 6px; border: 0; font-weight: 700; }
+.ust nav .hesap-link:hover, .ust nav .hesap-link[aria-current] { background: #ffa043; }
+.tur-sec { display: flex; flex-wrap: wrap; gap: 8px; } .tur-sec legend { width: 100%; }
+.kod-kutu { font-size: 1.8rem; letter-spacing: .5em; text-align: center; font-weight: 700; }
+.basvuru-liste { list-style: none; padding: 0; margin: 0 0 16px; } .basvuru-liste li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cizgi); flex-wrap: wrap; }
+.basvuru-liste .sag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .basvuru-liste form { margin: 0; }
+.basvur-kutu { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 4px; padding: 14px; border-radius: 8px; background: var(--ana-acik); } .basvur-kutu form { margin: 0; }
+.hesap-bilgi summary { cursor: pointer; } .hesap-bilgi form { margin-top: 12px; } .bant form { margin: 14px 0 0; display: inline-block; }
+.aday { display: flex; gap: 18px; align-items: center; } .aday-bilgi { flex: 1; } .aday h3 { margin: 0 0 4px; } .aday p { margin: 4px 0; }
+.aday .skor { flex: none; width: 74px; height: 74px; border-radius: 50%; display: grid; place-content: center; text-align: center; line-height: 1.1; background: radial-gradient(closest-side, var(--kart) 80%, transparent 82%), conic-gradient(currentColor calc(var(--p) * 1%), var(--cizgi) 0); }
+.aday .skor small { color: var(--soluk); font-size: .7rem; } .durum-sec select { margin: 0; }
+@media (max-width: 600px) { .aday { flex-wrap: wrap; } .durum-sec { width: 100%; } }

@@ -78,6 +78,8 @@ def init_db(seed_file=None):
             "SELECT column_name FROM information_schema.columns WHERE table_name = ?", (TABLE,), fetch="all")}
     else:
         mevcut = {r["name"] for r in _run(f"PRAGMA table_info({TABLE})", fetch="all")}
+    if "sahip_id" not in mevcut:  # üye işverenin verdiği ilan (0 = okulun eklediği ilan)
+        _run(f"ALTER TABLE {TABLE} ADD COLUMN sahip_id INTEGER DEFAULT 0")
     if "yayin_tarihi" not in mevcut:
         _run(f"ALTER TABLE {TABLE} ADD COLUMN yayin_tarihi TEXT DEFAULT ''")
     for n in NAMES:
@@ -131,15 +133,15 @@ def _decode(row):
     return row
 
 
-def add_job(data, durum=None):
+def add_job(data, durum=None, sahip_id=0):
     d = _clean(data)
     if durum:
         d["durum"] = durum
-    cols = ", ".join(NAMES + ["olusturma", "yayin_tarihi"])
-    marks = ", ".join(["?"] * (len(NAMES) + 2))
+    cols = ", ".join(NAMES + ["olusturma", "yayin_tarihi", "sahip_id"])
+    marks = ", ".join(["?"] * (len(NAMES) + 3))
     bugun = date.today().isoformat()
     _run(f"INSERT INTO {TABLE} ({cols}) VALUES ({marks})",
-         [d[n] for n in NAMES] + [bugun, bugun if d["durum"] == "yayinda" else ""])
+         [d[n] for n in NAMES] + [bugun, bugun if d["durum"] == "yayinda" else "", int(sahip_id or 0)])
 
 
 def update_job(job_id, data):
@@ -156,6 +158,7 @@ def set_status(job_id, durum):
 
 
 def delete_job(job_id):
+    _run("DELETE FROM basvurular WHERE ilan_id = ?", (job_id,))
     _run(f"DELETE FROM {TABLE} WHERE id = ?", (job_id,))
 
 
@@ -206,3 +209,121 @@ def instagram_links():
 
 def export_jobs():
     return [{n: j.get(n) for n in NAMES} for j in list_jobs(only_published=False)]
+
+
+# ================================================================ üyelik ve başvurular
+KULLANICI_ALANLARI = ("eposta", "tur", "ad", "telefon", "firma", "onay", "olusturma", "cv_adi", "cv_tarih")
+
+
+def init_uyelik():
+    id_col = "SERIAL PRIMARY KEY" if _is_pg() else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    _run(f"""CREATE TABLE IF NOT EXISTS kullanicilar (id {id_col}, eposta TEXT UNIQUE NOT NULL, tur TEXT NOT NULL,
+             ad TEXT DEFAULT '', telefon TEXT DEFAULT '', firma TEXT DEFAULT '', onay TEXT DEFAULT 'onayli',
+             olusturma TEXT DEFAULT '', cv_adi TEXT DEFAULT '', cv_veri TEXT DEFAULT '', cv_tarih TEXT DEFAULT '')""")
+    _run(f"""CREATE TABLE IF NOT EXISTS basvurular (id {id_col}, ilan_id INTEGER NOT NULL, kullanici_id INTEGER NOT NULL,
+             tarih TEXT DEFAULT '', durum TEXT DEFAULT 'yeni', UNIQUE (ilan_id, kullanici_id))""")
+
+
+def _kullanici(row):
+    if row:
+        row["cv_var"] = bool(row.pop("cv_veri", "") or row.get("cv_adi"))
+    return row
+
+
+def kullanici_bul(eposta=None, kid=None):
+    alanlar = "id, " + ", ".join(KULLANICI_ALANLARI)
+    if kid is not None:
+        return _kullanici(_run(f"SELECT {alanlar} FROM kullanicilar WHERE id = ?", (kid,), fetch="one"))
+    return _kullanici(_run(f"SELECT {alanlar} FROM kullanicilar WHERE eposta = ?", (eposta,), fetch="one"))
+
+
+def kullanici_ekle(eposta, tur, ad, telefon, firma=""):
+    onay = "bekliyor" if tur == "isveren" else "onayli"
+    _run("INSERT INTO kullanicilar (eposta, tur, ad, telefon, firma, onay, olusturma) VALUES (?, ?, ?, ?, ?, ?, ?)",
+         (eposta, tur, ad, telefon, firma, onay, date.today().isoformat()))
+    return kullanici_bul(eposta=eposta)
+
+
+def kullanici_guncelle(kid, ad, telefon, firma=None):
+    if firma is None:
+        _run("UPDATE kullanicilar SET ad = ?, telefon = ? WHERE id = ?", (ad, telefon, kid))
+    else:
+        _run("UPDATE kullanicilar SET ad = ?, telefon = ?, firma = ? WHERE id = ?", (ad, telefon, firma, kid))
+
+
+def kullanici_onay(kid, onay):
+    _run("UPDATE kullanicilar SET onay = ? WHERE id = ? AND tur = 'isveren'", (onay, kid))
+
+
+def kullanici_sil(kid):
+    """Hesap ve bağlı veriler: başvurular silinir; işverenin ilanları yayından kalkar (sahipsiz kalır)."""
+    _run("DELETE FROM basvurular WHERE kullanici_id = ?", (kid,))
+    ilanlar = _run(f"SELECT id FROM {TABLE} WHERE sahip_id = ?", (kid,), fetch="all")
+    for i in ilanlar:
+        _run("DELETE FROM basvurular WHERE ilan_id = ?", (i["id"],))
+    _run(f"UPDATE {TABLE} SET durum = 'pasif', sahip_id = 0 WHERE sahip_id = ?", (kid,))
+    _run("DELETE FROM kullanicilar WHERE id = ?", (kid,))
+
+
+def kullanicilar(tur=None):
+    alanlar = "id, " + ", ".join(KULLANICI_ALANLARI)
+    sql = f"SELECT {alanlar} FROM kullanicilar" + (" WHERE tur = ?" if tur else "") + " ORDER BY id DESC"
+    return [_kullanici(r) for r in _run(sql, (tur,) if tur else (), fetch="all")]
+
+
+def cv_kaydet(kid, dosya_adi, veri_b64):
+    _run("UPDATE kullanicilar SET cv_adi = ?, cv_veri = ?, cv_tarih = ? WHERE id = ?",
+         (dosya_adi, veri_b64, date.today().isoformat(), kid))
+
+
+def cv_getir(kid):
+    return _run("SELECT cv_adi, cv_veri FROM kullanicilar WHERE id = ?", (kid,), fetch="one")
+
+
+def sahip_ilanlari(kid):
+    jobs = [_decode(j) for j in _run(f"SELECT * FROM {TABLE} WHERE sahip_id = ? ORDER BY id DESC", (kid,), fetch="all")]
+    sayilar = {r["ilan_id"]: int(r["n"]) for r in _run(
+        f"SELECT b.ilan_id, COUNT(*) AS n FROM basvurular b JOIN {TABLE} i ON i.id = b.ilan_id "
+        "WHERE i.sahip_id = ? GROUP BY b.ilan_id", (kid,), fetch="all")}
+    for j in jobs:
+        j["basvuru_sayisi"] = sayilar.get(j["id"], 0)
+        j["kalan"] = kalan_gun(j)
+    return jobs
+
+
+def basvur(ilan_id, kid):
+    """Yeni başvuruysa True, daha önce başvurulmuşsa False."""
+    if _run("SELECT id FROM basvurular WHERE ilan_id = ? AND kullanici_id = ?", (ilan_id, kid), fetch="one"):
+        return False
+    _run("INSERT INTO basvurular (ilan_id, kullanici_id, tarih) VALUES (?, ?, ?)", (ilan_id, kid, date.today().isoformat()))
+    return True
+
+
+def basvuru_geri_al(ilan_id, kid):
+    _run("DELETE FROM basvurular WHERE ilan_id = ? AND kullanici_id = ?", (ilan_id, kid))
+
+
+def basvurularim(kid):
+    return _run(f"SELECT b.ilan_id, b.tarih, b.durum, i.baslik, i.firma, i.il, i.ilce, i.durum AS ilan_durum "
+                f"FROM basvurular b LEFT JOIN {TABLE} i ON i.id = b.ilan_id WHERE b.kullanici_id = ? ORDER BY b.id DESC",
+                (kid,), fetch="all")
+
+
+def basvurulan_ilanlar(kid):
+    return {r["ilan_id"] for r in _run("SELECT ilan_id FROM basvurular WHERE kullanici_id = ?", (kid,), fetch="all")}
+
+
+def ilan_basvurulari(ilan_id):
+    return _run("SELECT b.id, b.tarih, b.durum, k.id AS kid, k.ad, k.telefon, k.eposta, k.cv_adi "
+                "FROM basvurular b JOIN kullanicilar k ON k.id = b.kullanici_id WHERE b.ilan_id = ? ORDER BY b.id DESC",
+                (ilan_id,), fetch="all")
+
+
+def basvuru_durum(ilan_id, kid, durum):
+    _run("UPDATE basvurular SET durum = ? WHERE ilan_id = ? AND kullanici_id = ?", (durum, ilan_id, kid))
+
+
+def isveren_gorebilir_mi(isveren_id, aday_id):
+    """İşveren bu adayın CV'sini görebilir mi? (aday, işverenin bir ilanına başvurmuşsa)"""
+    return bool(_run(f"SELECT b.id FROM basvurular b JOIN {TABLE} i ON i.id = b.ilan_id "
+                     "WHERE i.sahip_id = ? AND b.kullanici_id = ?", (isveren_id, aday_id), fetch="one"))

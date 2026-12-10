@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% block title %}Kodu gir{% endblock %}
+{% block baslik %}Kodu gir{% endblock %}
+{% block alt %}<p><b>{{ eposta }}</b> adresine 6 haneli bir kod gönderdik. Kod 10 dakika geçerli.</p>{% endblock %}
+{% block ikon %}{{ ikon('kilit') }}{% endblock %}
+{% block content %}
+<form class="kart dar form" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <label>Doğrulama kodu<input name="kod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus class="kod-kutu" placeholder="••••••"></label>
+  <button class="btn" type="submit">Giriş yap</button>
+  <p class="soluk">Kod gelmedi mi? Spam klasörüne bak ya da <a href="{{ url_for('uye.giris') }}">yeniden kod iste</a>.</p>
+</form>
+{% endblock %}
