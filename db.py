@@ -7,6 +7,7 @@
 """
 import json
 import os
+import threading
 import sqlite3
 from datetime import date, timedelta
 
@@ -48,7 +49,56 @@ def _q(sql):
     return sql.replace("?", "%s") if _is_pg() else sql
 
 
+_yerel = threading.local()
+
+
+def _pg_baglanti(yeni=False):
+    """Her iş parçacığı için açık tutulan Postgres bağlantısı. Her sorguda yeni bağlantı açmak
+    (sunucu ile veritabanı farklı kıtalarda) sayfa başına saniyeler kaybettiriyordu."""
+    import psycopg
+    from psycopg.rows import dict_row
+    conn = getattr(_yerel, "pg", None)
+    if yeni or conn is None or conn.closed:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15,
+                               keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+        _yerel.pg = conn
+    return conn
+
+
+def _pg_calistir(conn, sql, params, fetch):
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_q(sql), params)
+            if fetch == "all":
+                result = [dict(r) for r in cur.fetchall()]
+            elif fetch == "one":
+                row = cur.fetchone()
+                result = dict(row) if row else None
+            else:
+                result = None
+        conn.commit()
+        return result
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+
+
 def _run(sql, params=(), fetch=None):
+    if _is_pg():
+        import psycopg
+        try:
+            return _pg_calistir(_pg_baglanti(), sql, params, fetch)
+        except (psycopg.OperationalError, psycopg.InterfaceError):
+            # Veritabanı boşta kalınca bağlantıyı kapatmış olabilir: yeniden bağlan, bir kez daha dene
+            return _pg_calistir(_pg_baglanti(yeni=True), sql, params, fetch)
     conn = _connect()
     try:
         cur = conn.cursor()
