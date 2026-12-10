@@ -121,7 +121,13 @@ def giris():
         if not EPOSTA_RE.match(adr):
             flash("Geçerli bir e-posta adresi yazın.", "hata")
             return render_template("uye_giris.html", tur=tur, sonra=sonra, eposta=adr)
+        onceki = session.get("kod")
+        if onceki and onceki.get("eposta") == adr and time.time() < onceki["son"] - KOD_SURE + 60:
+            return redirect(url_for("uye.kod"))  # düğmeye iki kez basıldı: kod zaten gönderildi
         if _sinir("e:" + adr, 1, 60) or _sinir("a:" + _istemci(), 40, 3600):
+            if onceki and onceki.get("eposta") == adr and time.time() < onceki["son"]:
+                flash("Kod az önce gönderildi; e-postana gelen kodu yaz.", "bilgi")
+                return redirect(url_for("uye.kod"))
             flash("Az önce kod gönderildi. Lütfen biraz bekleyip tekrar deneyin.", "hata")
             return render_template("uye_giris.html", tur=tur, sonra=sonra, eposta=adr)
         kod = f"{secrets.randbelow(10**6):06d}"

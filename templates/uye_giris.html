@@ -8,7 +8,7 @@
 {% if kapali %}
 <div class="kart dar"><p>Üyelik çok yakında açılacak.</p><p class="soluk">Bu arada <a href="{{ url_for('is_ara') }}">sana uygun ilanları</a> üye olmadan bulabilirsin.</p></div>
 {% else %}
-<form class="kart dar form" method="post">
+<form class="kart dar form" method="post" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Gönderiliyor…';">
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
   <input type="hidden" name="sonra" value="{{ sonra }}">
   <fieldset class="secenek-grup tur-sec">
