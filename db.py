@@ -286,6 +286,10 @@ def cv_getir(kid):
     return _run("SELECT cv_adi, cv_veri FROM kullanicilar WHERE id = ?", (kid,), fetch="one")
 
 
+def ilan_sahibi_ata(ilan_id, kid):
+    _run(f"UPDATE {TABLE} SET sahip_id = ? WHERE id = ?", (int(kid or 0), ilan_id))
+
+
 def sahip_ilanlari(kid):
     jobs = [_decode(j) for j in _run(f"SELECT * FROM {TABLE} WHERE sahip_id = ? ORDER BY id DESC", (kid,), fetch="all")]
     sayilar = {r["ilan_id"]: int(r["n"]) for r in _run(

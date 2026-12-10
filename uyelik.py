@@ -347,14 +347,17 @@ def cv_indir(kid):
 def basvur(u, ilan_id):
     _check_csrf()
     ilan = db.get_job(ilan_id)
-    if not ilan or ilan["durum"] != "yayinda" or not ilan.get("sahip_id"):
+    if not ilan or ilan["durum"] != "yayinda":
         flash("Bu ilana siteden başvurulamıyor.", "hata")
         return redirect(url_for("ilanlar"))
     if not u["cv_var"]:
         flash("Başvurmadan önce CV'ni yükle.", "hata")
         return redirect(url_for("uye.hesabim", basvur=ilan_id))
     if db.basvur(ilan_id, u["id"]):
-        flash(f"\"{ilan['baslik']}\" ilanına başvurdun. İşveren CV'ni ve telefonunu görecek.", "basari")
+        if ilan.get("sahip_id"):
+            flash(f"\"{ilan['baslik']}\" ilanına başvurdun. İşveren CV'ni ve telefonunu görecek.", "basari")
+        else:
+            flash(f"\"{ilan['baslik']}\" ilanına başvurdun. Bu işveren henüz siteye üye değil; ilandaki iletişim bilgisiyle de başvurmanı öneririz.", "basari")
         sahip = db.kullanici_bul(kid=ilan["sahip_id"])
         if sahip:
             _bildir(sahip["eposta"], f"Yeni başvuru: {ilan['baslik']}",

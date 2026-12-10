@@ -444,6 +444,23 @@ def kullanici_onay(kid):
     return redirect(url_for("admin") + "#isverenler")
 
 
+@app.route("/yonetim/ilan/<int:job_id>/sahip", methods=["POST"])
+@admin_required
+def ilan_sahip(job_id):
+    """Okulun eklediği ilanı üye işverene bağla: işveren bu ilanın başvurularını görür ve ilanı düzenleyebilir."""
+    check_csrf()
+    kid = request.form.get("sahip_id", "0")
+    kid = int(kid) if kid.isdigit() else 0
+    sahip = db.kullanici_bul(kid=kid) if kid else None
+    if kid and not (sahip and sahip["tur"] == "isveren" and sahip["onay"] == "onayli"):
+        abort(400)
+    if db.get_job(job_id):
+        db.ilan_sahibi_ata(job_id, kid)
+        flash(f"İlan {sahip['firma']} hesabına bağlandı; başvuruları artık işveren de görüyor." if sahip
+              else "İlanın işveren bağlantısı kaldırıldı.", "basari")
+    return redirect(url_for("admin") + f"#ilan-{job_id}")
+
+
 @app.route("/yonetim/instagram/cek", methods=["POST"])
 @admin_required
 def instagram_cek():

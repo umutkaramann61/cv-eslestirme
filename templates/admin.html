@@ -27,8 +27,15 @@
   <thead><tr><th>İlan</th><th>Konum</th><th>Gönderim</th><th>Durum</th><th></th></tr></thead>
   <tbody>
   {% for i in ilanlar %}
-  <tr>
-    <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span>{% if i.sahip_id %} <span class="cip var" title="Üye işverenin ilanı; başvurular sitede toplanır">Üye işveren</span>{% endif %}</td>
+  <tr id="ilan-{{ i.id }}">
+    <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span>{% if i.sahip_id %} <span class="cip var" title="Üye işverenin ilanı; başvuruları işveren de görür">Üye işveren{% if sahipler.get(i.sahip_id) %}: {{ sahipler[i.sahip_id].firma }}{% endif %}</span>{% endif %}
+      {% set onayli = isverenler | selectattr('onay', 'equalto', 'onayli') | list %}
+      {% if onayli %}<form method="post" action="{{ url_for('ilan_sahip', job_id=i.id) }}" class="sahip-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <select name="sahip_id" aria-label="İlanı işveren hesabına bağla" onchange="this.form.submit()">
+          <option value="0">{{ '— İşveren bağlantısını kaldır —' if i.sahip_id else 'İşveren hesabına bağla…' }}</option>
+          {% for k in onayli %}<option value="{{ k.id }}" {% if k.id == i.sahip_id %}selected{% endif %}>{{ k.firma }} ({{ k.ad }}){% if k.firma|lower == i.firma|lower %} ← aynı firma{% endif %}</option>{% endfor %}
+        </select><noscript><button class="link-btn">Kaydet</button></noscript></form>{% endif %}</td>
     <td>{{ i.il }}{% if i.ilce %} / {{ i.ilce }}{% endif %}</td>
     <td>{{ i.olusturma }}</td>
     <td>{% if i.durum == 'yayinda' and i.kalan is not none and i.kalan < 0 %}<span class="cip yok">Süresi doldu</span>
