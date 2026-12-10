@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Siteyi çalıştır (Flask)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONHOME": "",
+        "PYTHONPATH": "",
+        "ADMIN_PASSWORD": "deneme123"
+      },
+      "justMyCode": true
+    }
+  ]
+}

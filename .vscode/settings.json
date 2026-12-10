@@ -1,0 +1,10 @@
+{
+  // Visual Components'in tanimladigi PYTHONHOME / PYTHONPATH, VS Code terminalinde kapatilir.
+  "terminal.integrated.env.windows": {
+    "PYTHONHOME": null,
+    "PYTHONPATH": null
+  },
+  // Sanal ortam baslat-yerel.bat tarafindan burada olusturulur.
+  "python.defaultInterpreterPath": "${env:LOCALAPPDATA}\\venvs\\cv-eslestirme\\Scripts\\python.exe",
+  "python.terminal.activateEnvironment": true
+}

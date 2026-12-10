@@ -51,7 +51,10 @@ def metin_cikar(dosya_adi, veri):
 
 
 # ---------------------------------------------------------------- CV'den bilgi
-EGITIM_KELIMELERI = ("lise", "üniversite", "fakülte", "okul", "eğitim", "myo", "meslek yüksek", "önlisans", "lisans", "mezun")
+EGITIM_KELIMELERI = ("lise", "üniversite", "fakülte", "okul", "eğitim", "myo", "meslek yüksek", "önlisans", "lisans", "mezun",
+                     "mtal", "mühendisliğ", "university", "bachelor", "high school")
+# Bir tarih aralığının hemen altında not ortalaması varsa o satır eğitimdir ("Mekatronik Müh. 2022-2026" / "GANO: 3.01")
+NOT_ORTALAMASI = re.compile(r"(?<![a-zçğıöşü])(gano|agno|gpa|not ortalaması|diploma notu)(?![a-zçğıöşü])")
 AYLAR = {a: n for n, adlar in enumerate(("oca jan", "şub sub feb", "mar", "nis apr", "may", "haz jun", "tem jul", "ağu agu aug",
                                          "eyl sep", "eki oct", "kas nov", "ara dec"), 1) for a in adlar.split()}
 _AY_ADI = r"(?:ocak|oca|şubat|şub|subat|mart|mar|nisan|nis|mayıs|mayis|may|haziran|haz|temmuz|tem|ağustos|ağu|agustos|eylül|eylul|eyl|ekim|eki|kasım|kasim|kas|aralık|aralik|ara|jan(?:uary)?|feb(?:ruary)?|march|apr(?:il)?|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
@@ -90,6 +93,8 @@ def _deneyim_ay(cv_kucuk):
         if re.match(r"\W*(iş )?deneyim", satir):
             return False
         if any(k in satir for k in EGITIM_KELIMELERI) or bolumler[n] == "egitim":
+            return True
+        if NOT_ORTALAMASI.search(" ".join(satirlar[son + 1:son + 3])):
             return True
         # Bölüm başlığı yoksa tek başına duran tarih satırının komşusuna bak (okul adı alt/üst satırda olabilir)
         kalan = ARALIK.sub("", satir).strip(" ()|,.:;•-–")
