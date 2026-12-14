@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% block title %}İşlem kayıtları{% endblock %}
+{% block baslik %}İşlem kayıtları{% endblock %}
+{% block alt %}<p>Kim, ne zaman, hangi kişisel veriye baktı ya da neyi değiştirdi. Kayıtlar silinemez; 2 yıl sonra kendiliğinden silinir.</p>
+<a class="btn hayalet" href="{{ url_for('admin') }}">← Yönetim paneli</a>{% endblock %}
+{% block ikon %}{{ ikon('kilit') }}{% endblock %}
+{% block content %}
+<div class="kart">
+  {% if eposta_modu %}
+  <p><b>Yöneticiler</b> (her biri kendi e-postasıyla, kodla girer; ortak şifre kapalı):
+    {% for y in yoneticiler %}<span class="cip">{{ y }}</span> {% endfor %}</p>
+  <p class="soluk">Yönetici eklemek ya da çıkarmak için Render'daki <code>ADMIN_EPOSTA</code> ayarına e-postaları virgülle ayırarak yazın.</p>
+  {% else %}
+  <p class="uyari hata">Yönetime şu an <b>ortak şifreyle</b> giriliyor. Kişisel hesaplara geçmek için Render'da <code>ADMIN_EPOSTA</code> ayarını doldurun.</p>
+  {% endif %}
+  <form method="get" class="satir">
+    <label>Kişi <select name="kim"><option value="">Herkes</option>
+      {% for k in kisiler %}<option {% if k == kisi %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+    <label>Ara <input name="ara" value="{{ ara }}" placeholder="ör. CV, ilan adı, kişi adı"></label>
+    <button class="btn">Süz</button>
+  </form>
+</div>
+<div class="tablo-kap">
+<table class="tablo">
+  <thead><tr><th>Zaman</th><th>Kim</th><th>İşlem</th><th>Neye</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for k in kayitlar %}
+  <tr><td>{{ k.zaman }}</td><td>{{ k.kim }}</td><td>{{ k.islem }}</td><td>{{ k.hedef }}</td><td class="soluk">{{ k.ip }}</td></tr>
+  {% else %}<tr><td colspan="5">Kayıt yok.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="soluk">En yeni 500 kayıt gösterilir.</p>
+{% endblock %}

@@ -35,7 +35,7 @@
 <footer class="alt"><div class="kap">
   CV eşleştirmede bilgilerin kaydedilmez; yalnızca anlık olarak işlenir. Üye olursan hesap ve başvuru bilgilerin saklanır.
   · <a href="{{ url_for('kvkk') }}">Kişisel verilerin korunması</a>
-  {% if not is_admin %}· <a href="{{ url_for('admin_login') }}">Yönetici girişi</a>{% endif %}
+
 </div></footer>
 <script>
   // İl seçilince ilçe açılır listesini doldur; listede olmayan ilçe için yazı kutusu aç
@@ -66,6 +66,31 @@
       if (sec.value === DIGER) { goster(true); yaz.value = ''; yaz.focus(); }
     });
     doldur(true);
+  })();
+</script>
+<script>
+  // Dosya boyutu, dosya seçilirken kontrol edilir: büyük dosya sunucuya hiç gönderilmez
+  (function () {
+    function buyukMu(i) {
+      var mb = parseFloat(i.dataset.maxMb), f = i.files && i.files[0];
+      return f && mb && f.size > mb * 1024 * 1024 ? mb : 0;
+    }
+    function uyar(i, mb) {
+      alert('Bu dosya çok büyük (' + (i.files[0].size / 1048576).toFixed(1) + ' MB). En fazla ' + mb + ' MB yükleyebilirsin.');
+      i.value = ''; i.dispatchEvent(new Event('input'));
+      var ad = document.getElementById('cv-ad'); if (ad) ad.textContent = 'Dosya seçilmedi';
+    }
+    document.addEventListener('change', function (e) {
+      var i = e.target, mb;
+      if (i.type === 'file' && i.dataset.maxMb && (mb = buyukMu(i))) uyar(i, mb);
+    }, true);
+    document.addEventListener('submit', function (e) {
+      var girdiler = e.target.querySelectorAll('input[type=file][data-max-mb]');
+      for (var n = 0; n < girdiler.length; n++) {
+        var mb = buyukMu(girdiler[n]);
+        if (mb) { e.preventDefault(); e.stopImmediatePropagation(); uyar(girdiler[n], mb); return; }
+      }
+    }, true);
   })();
 </script>
 <script>

@@ -11,7 +11,7 @@
       onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='CV okunuyor…';">
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
   <label class="yukle">
-    <input type="file" name="cv_dosya" accept=".pdf,.docx,.txt" required
+    <input type="file" name="cv_dosya" accept=".pdf,.docx,.txt" required data-max-mb="5"
            onchange="document.getElementById('cv-ad').textContent=this.files[0]?this.files[0].name:'Dosya seçilmedi'">
     <span class="yukle-ikon">{{ ikon('yukle') }}</span>
     <span><strong>CV dosyanı seç</strong> ya da buraya sürükle<br><small class="soluk">PDF, Word (.docx) veya .txt — en fazla 5 MB</small></span>

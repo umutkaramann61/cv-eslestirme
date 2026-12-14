@@ -11,7 +11,7 @@ import time
 import urllib.request
 from functools import wraps
 
-from flask import (Flask, Response, abort, flash, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, redirect, render_template,
                    request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -26,7 +26,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # CV güncellemede CV formla geri gelir
+# Varsayılan istek sınırı küçük; dosya alan adreslerde kendi sınırı var (istek_siniri). Sınırı aşan istek,
+# gövdesi okunmadan (Content-Length başlığına bakılarak) reddedilir.
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
+ISTEK_SINIRI = {"/cv-eslestir": 6, "/cv-guncelle": 8, "/hesabim/cv": 4}  # MB
 KVKK_UYARI = "Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin."
 CV_MAX_BAYT = 5 * 1024 * 1024
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -42,6 +45,7 @@ FRAME_ANCESTORS = os.environ.get("FRAME_ANCESTORS", "*")
 
 db.init_db(seed_file=os.path.join(BASE_DIR, "ornek_ilanlar.json"))
 db.init_uyelik()
+db.init_kayitlar()
 app.register_blueprint(uyelik.bp)
 app.permanent_session_lifetime = 30 * 24 * 3600
 
@@ -67,10 +71,64 @@ def instagram_kontrol():
 
 
 @app.before_request
-def buyuk_yedek():
+def istek_siniri():
+    g.kim = uyelik.kim() if (session.get("uid") or session.get("admin")) else "ziyaretçi"
+    if request.endpoint in KAYIT_ADLARI:  # silinmeden önce neye dokunulduğunu yaz
+        try:
+            g.hedef = _kayit_hedefi()
+        except Exception:
+            g.hedef = ""
+    if request.path in ISTEK_SINIRI:
+        request.max_content_length = ISTEK_SINIRI[request.path] * 1024 * 1024
     # Tam yedek (CV'lerle) büyük olabilir: yalnız yöneticinin yedek yüklemesinde sınır yükseltilir
-    if request.path == "/yonetim/yedek-yukle" and session.get("admin"):
+    elif request.path == "/yonetim/yedek-yukle" and session.get("admin"):
         request.max_content_length = 300 * 1024 * 1024
+
+
+# Kişisel verilere erişen / bir şey değiştiren sayfalar: kim, ne zaman, neye baktı kaydedilir
+KAYIT_ADLARI = {
+    "admin": "Yönetim panelini açtı", "admin_basvurular": "Tüm başvuruları görüntüledi",
+    "admin_kayitlar": "İşlem kayıtlarını görüntüledi", "yedek_indir": "Yedek indirdi", "yedek_yukle": "Yedek yükledi",
+    "ilan_yeni": "İlan ekledi", "ilan_duzenle": "İlanı düzenledi", "ilan_durum": "İlan durumunu değiştirdi",
+    "ilan_sil": "İlanı sildi", "kullanici_onay": "İşveren onay durumunu değiştirdi", "ilan_sahip": "İlanı işverene bağladı",
+    "uye.cv_indir": "CV indirdi", "uye.ilan_basvurulari": "Başvuranları görüntüledi",
+    "uye.basvuru_isaretle": "Başvuru durumunu değiştirdi", "uye.basvur": "İlana başvurdu",
+    "uye.geri_al": "Başvurusunu geri aldı", "uye.hesap_sil": "Hesabını sildi", "uye.cv_yukle": "CV yükledi",
+    "uye.ilan_yeni": "İlan verdi", "uye.ilan_duzenle": "İlanını düzenledi", "uye.ilan_kapat": "İlanını kapattı",
+    "uye.bilgiler": "Hesap bilgilerini güncelledi",
+}
+SADECE_POST = {"ilan_yeni", "ilan_duzenle", "uye.ilan_yeni", "uye.ilan_duzenle", "uye.bilgiler"}
+
+
+def _kayit_hedefi():
+    a = request.view_args or {}
+    parca = []
+    if a.get("job_id") or a.get("ilan_id"):
+        j = db.get_job(a.get("job_id") or a.get("ilan_id"))
+        parca.append(f"ilan #{j['id']} {j['baslik']} – {j['firma']}" if j else f"ilan #{a.get('job_id') or a.get('ilan_id')}")
+    if a.get("kid"):
+        k = db.kullanici_bul(kid=a["kid"])
+        parca.append(f"üye #{a['kid']} {k['ad']} ({k['eposta']})" if k else f"üye #{a['kid']}")
+    for alan in ("durum", "onay", "sahip_id"):
+        if request.endpoint in ("ilan_durum", "kullanici_onay", "ilan_sahip", "uye.basvuru_isaretle") and request.form.get(alan):
+            parca.append(f"{alan}={request.form[alan]}")
+    if request.endpoint == "yedek_indir":
+        parca.append("tam yedek (üyeler, CV'ler, başvurular)" if request.args.get("tam") else "yalnız ilanlar")
+    if request.args.get("ilan"):
+        parca.append(f"ilan #{request.args['ilan']}")
+    return " · ".join(parca)
+
+
+@app.after_request
+def islem_kaydi(resp):
+    ad = KAYIT_ADLARI.get(request.endpoint or "")
+    if ad and resp.status_code < 400 and not (request.endpoint in SADECE_POST and request.method != "POST"):
+        if not (request.endpoint == "admin" and request.method != "GET"):
+            try:
+                db.islem_kaydet(g.get("kim") or uyelik.kim(), ad, g.get("hedef") or _kayit_hedefi(), uyelik.istemci_ip())
+            except Exception:
+                app.logger.exception("işlem kaydı yazılamadı")
+    return resp
 
 
 @app.after_request
@@ -87,10 +145,22 @@ def check_csrf():
         abort(400, "Oturum süresi doldu, sayfayı yenileyip tekrar deneyin.")
 
 
+def eposta_ile_yonetim():
+    """ADMIN_EPOSTA ayarlıysa yönetime yalnızca o e-postalardaki kişisel hesaplarla (e-posta koduyla) girilir;
+    ortak şifre kapalıdır. Her yöneticinin işlemi kendi adıyla kaydedilir."""
+    return bool(os.environ.get("ADMIN_EPOSTA", "").strip())
+
+
 def admin_required(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
-        if not session.get("admin"):
+        if eposta_ile_yonetim():
+            u = uyelik.kullanici()
+            if not (u and uyelik.yetkili(u)):
+                session.pop("admin", None)
+                return redirect(url_for("uye.giris", sonra=request.path))
+            session["admin"] = True
+        elif not session.get("admin"):
             return redirect(url_for("admin_login"))
         return f(*args, **kwargs)
     return wrapper
@@ -199,6 +269,8 @@ def form_doldur():
     if request.method == "GET":
         return render_template("form_doldur.html", form={})
     check_csrf()
+    if request.form.get("duzelt"):  # sonuç sayfasındaki "Bilgilerimi değiştir": form dolu olarak geri gelir
+        return render_template("form_doldur.html", form=request.form)
     seeker, hatalar = matcher.parse_seeker(request.form)
     if not request.form.get("kvkk"):
         hatalar.append(KVKK_UYARI)
@@ -214,7 +286,7 @@ def form_doldur():
             anah = e.split(" (")[0] if e.startswith("Deneyim") else e
             sayac[anah] = sayac.get(anah, 0) + 1
     eksik_ozet = sorted(sayac.items(), key=lambda x: -x[1])[:10]
-    return render_template("sonuc.html", sonuclar=sonuclar, seeker=seeker, eksik_ozet=eksik_ozet)
+    return render_template("sonuc.html", sonuclar=sonuclar, seeker=seeker, eksik_ozet=eksik_ozet, gonderilen=request.form)
 
 
 @app.route("/cv-eslestir", methods=["POST"])
@@ -314,6 +386,12 @@ def cv_guncelle():
 
 @app.errorhandler(413)
 def cok_buyuk(_e):
+    if request.path == "/hesabim/cv":
+        flash("CV en fazla 3 MB olabilir.", "hata")
+        return redirect(url_for("uye.hesabim"))
+    if request.path.startswith("/yonetim"):
+        flash("Dosya çok büyük.", "hata")
+        return redirect(url_for("admin") if session.get("admin") else url_for("index"))
     flash("Dosya çok büyük (en fazla 5 MB).", "hata")
     return redirect(url_for("cv_yukle"))
 
@@ -357,6 +435,17 @@ KILIT_DENEME, KILIT_SANIYE = 5, 15 * 60
 _hatali_girisler = {}  # adres -> hatalı deneme zamanları (bellekte; site yeniden başlayınca sıfırlanır)
 
 
+# IP değiştiren botlara karşı: tüm adreslerden toplam hatalı deneme sınırı
+GENEL_DENEME, GENEL_SANIYE = 20, 60 * 60
+_tum_hatalar = []
+
+
+def _genel_kilit_kalan():
+    simdi = time.time()
+    _tum_hatalar[:] = [t for t in _tum_hatalar if simdi - t < GENEL_SANIYE]
+    return int(_tum_hatalar[0] + GENEL_SANIYE - simdi) + 1 if len(_tum_hatalar) >= GENEL_DENEME else 0
+
+
 def _istemci():
     # Render, Cloudflare arkasında çalışır: gerçek adresi bu başlık verir (ziyaretçi değiştiremez)
     return request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
@@ -375,22 +464,27 @@ def _kilit_kalan(adres):
 
 @app.route("/yonetim/giris", methods=["GET", "POST"])
 def admin_login():
+    if eposta_ile_yonetim():  # kişisel hesapla giriş; ortak şifre kapalı
+        return redirect(url_for("uye.giris", sonra=url_for("admin")))
     if not ADMIN_PASSWORD:
         return render_template("admin_login.html", kapali=True)
     if request.method == "POST":
         check_csrf()
         adres = _istemci()
-        kalan = _kilit_kalan(adres)
+        kalan = _kilit_kalan(adres) or _genel_kilit_kalan()
         if kalan:
             flash(f"Çok fazla hatalı deneme yapıldı. {kalan // 60 + 1} dakika sonra tekrar deneyin.", "hata")
             return render_template("admin_login.html", kapali=False), 429
         if hmac.compare_digest(request.form.get("sifre", "").encode(), ADMIN_PASSWORD.encode()):
             _hatali_girisler.pop(adres, None)
             session["admin"] = True
+            uyelik.kaydet("Yönetime ortak şifreyle girdi")
             return redirect(url_for("admin"))
         if len(_hatali_girisler) > 5000:  # bellek şişmesin
             _hatali_girisler.clear()
         _hatali_girisler.setdefault(adres, []).append(time.time())
+        _tum_hatalar.append(time.time())
+        uyelik.kaydet("Hatalı yönetici şifresi", kisi="ziyaretçi")
         hak = KILIT_DENEME - len(_hatali_girisler[adres])
         flash(f"Şifre hatalı. {hak} deneme hakkınız kaldı." if hak > 0
               else "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin.", "hata")
@@ -529,6 +623,15 @@ def ilan_sil(job_id):
     db.delete_job(job_id)
     flash("İlan silindi.", "basari")
     return redirect(url_for("admin"))
+
+
+@app.route("/yonetim/kayitlar")
+@admin_required
+def admin_kayitlar():
+    kisi, ara = request.args.get("kim", ""), request.args.get("ara", "").strip()
+    yoneticiler = [x.strip() for x in os.environ.get("ADMIN_EPOSTA", "").split(",") if x.strip()]
+    return render_template("admin_kayitlar.html", kayitlar=db.islem_kayitlari(kisi, ara), kisiler=db.kayit_kisileri(),
+                           kisi=kisi, ara=ara, yoneticiler=yoneticiler, eposta_modu=eposta_ile_yonetim())
 
 
 @app.route("/yonetim/yedek")

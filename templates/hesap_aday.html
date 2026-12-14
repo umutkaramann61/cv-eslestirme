@@ -17,7 +17,7 @@
   <form method="post" action="{{ url_for('uye.cv_yukle') }}" enctype="multipart/form-data" class="satir">
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
     {% if request.args.get('basvur', '').isdigit() %}<input type="hidden" name="sonra" value="{{ url_for('ilanlar') }}#ilan-{{ request.args.basvur }}">{% endif %}
-    <input type="file" name="cv_dosya" accept=".pdf,.docx,.txt" required aria-label="CV dosyası">
+    <input type="file" name="cv_dosya" accept=".pdf,.docx,.txt" required data-max-mb="3" aria-label="CV dosyası">
     <button class="btn">{{ 'CV\'mi değiştir' if u.cv_var else 'CV\'mi yükle' }}</button>
   </form>
   {% if u.cv_var %}<form method="post" action="{{ url_for('uye.cv_yukle') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="sil" value="1"><button class="link-btn">CV'mi sil</button></form>{% endif %}

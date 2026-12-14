@@ -281,3 +281,5 @@ main > .sayilar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 
 .sahip-form { margin-top: .35rem; }
 .sahip-form select { font-size: .8rem; padding: .2rem .35rem; max-width: 100%; }
+
+.satir-ici { display: inline; margin: 0; }

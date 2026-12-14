@@ -111,7 +111,7 @@ def _onbellekli(anahtar, uret):
 
 
 def _run(sql, params=(), fetch=None):
-    if not sql.lstrip().upper().startswith("SELECT"):
+    if not sql.lstrip().upper().startswith(("SELECT", "INSERT INTO ISLEM_KAYITLARI", "DELETE FROM ISLEM_KAYITLARI")):
         with _onbellek_kilit:
             _onbellek.clear()
     if _is_pg():
@@ -471,3 +471,43 @@ def doluluk():
     else:
         toplam = os.path.getsize(SQLITE_PATH) if os.path.exists(SQLITE_PATH) else 0
     return {"mb": round(toplam / 1048576, 1), "cv_sayi": int(cv["n"]), "cv_mb": round(int(cv["boyut"]) * 3 / 4 / 1048576, 1)}
+
+
+# ================================================================ işlem kayıtları (kim, ne zaman, neye baktı / ne yaptı)
+KAYIT_SAKLAMA_GUN = 730  # 2 yıl
+
+
+def init_kayitlar():
+    id_col = "SERIAL PRIMARY KEY" if _is_pg() else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    _run(f"CREATE TABLE IF NOT EXISTS islem_kayitlari (id {id_col}, zaman TEXT NOT NULL, kim TEXT DEFAULT '', "
+         "islem TEXT DEFAULT '', hedef TEXT DEFAULT '', ip TEXT DEFAULT '')")
+
+
+def islem_kaydet(kim, islem, hedef="", ip=""):
+    from datetime import datetime, timezone
+    simdi = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    _run("INSERT INTO islem_kayitlari (zaman, kim, islem, hedef, ip) VALUES (?, ?, ?, ?, ?)",
+         (simdi, kim[:200], islem[:200], hedef[:300], ip[:64]))
+    if secrets_randbelow(200) == 0:  # ara sıra 2 yıldan eski kayıtları sil
+        sinir = (date.today() - timedelta(days=KAYIT_SAKLAMA_GUN)).isoformat()
+        _run("DELETE FROM islem_kayitlari WHERE zaman < ?", (sinir,))
+
+
+def secrets_randbelow(n):
+    import secrets
+    return secrets.randbelow(n)
+
+
+def islem_kayitlari(kim="", ara="", limit=500):
+    sql, p = "SELECT * FROM islem_kayitlari WHERE 1=1", []
+    if kim:
+        sql += " AND kim = ?"
+        p.append(kim)
+    if ara:
+        sql += " AND (LOWER(islem) LIKE ? OR LOWER(hedef) LIKE ?)"
+        p += [f"%{ara.lower()}%"] * 2
+    return _run(sql + f" ORDER BY id DESC LIMIT {int(limit)}", tuple(p), fetch="all")
+
+
+def kayit_kisileri():
+    return [r["kim"] for r in _run("SELECT kim, MAX(id) AS son FROM islem_kayitlari GROUP BY kim ORDER BY son DESC", fetch="all")]

@@ -62,11 +62,31 @@ def yetkili(u):
     return bool(u and u["eposta"].lower() in liste)
 
 
+def istemci_ip():
+    return request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+
+
+def kim():
+    """İşlemi yapan: üye e-postası (rolüyle) ya da şifreyle giren yönetici."""
+    u = kullanici()
+    if u:
+        return f"{u['eposta']} ({'yönetici' if yetkili(u) else 'işveren' if u['tur'] == 'isveren' else 'iş arayan'})"
+    return "yönetici (ortak şifre)" if session.get("admin") else "ziyaretçi"
+
+
+def kaydet(islem, hedef="", kisi=None):
+    try:
+        db.islem_kaydet(kisi or kim(), islem, hedef, istemci_ip())
+    except Exception:
+        current_app.logger.exception("işlem kaydı yazılamadı")
+
+
 def _oturum_ac(u):
     session["uid"] = u["id"]
     session.permanent = True
     if yetkili(u):
         session["admin"] = True
+    kaydet("Giriş yaptı")
 
 
 def kullanici():
@@ -182,6 +202,7 @@ def kod():
             return redirect(url_for("uye.giris"))
         if not hmac.compare_digest(_ozet(k["eposta"], girilen), k["ozet"]):
             _denemeler[k["eposta"]] = _denemeler.get(k["eposta"], 0) + 1
+            kaydet("Hatalı giriş kodu", kisi=k["eposta"])
             flash(f"Kod hatalı. {KOD_DENEME - _denemeler[k['eposta']]} deneme hakkın kaldı.", "hata")
             return render_template("uye_kod.html", eposta=k["eposta"])
         session.pop("kod", None)
@@ -330,6 +351,7 @@ def cv_indir(kid):
     izin = session.get("admin") or (u and (u["id"] == kid or (u["tur"] == "isveren" and u["onay"] == "onayli"
                                                                 and db.isveren_gorebilir_mi(u["id"], kid))))
     if not izin:
+        kaydet("CV'ye izinsiz erişim denemesi", f"üye #{kid}")
         abort(403)
     c = db.cv_getir(kid)
     if not c or not c["cv_veri"]:
