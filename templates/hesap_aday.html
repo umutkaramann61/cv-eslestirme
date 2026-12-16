@@ -42,6 +42,34 @@
   {% endif %}
   <a class="btn ikincil" href="{{ url_for('is_ara') }}">Bana uygun ilanları bul</a>
 </div>
+<div class="kart">
+  <h2>★ Kaydettiğim ilanlar ({{ favoriler|length }})</h2>
+  {% if favoriler %}
+  <ul class="basvuru-liste">
+    {% for f in favoriler %}
+    <li>
+      <div>{% if f.baslik %}<a href="{{ url_for('ilanlar') }}#ilan-{{ f.ilan_id }}"><b>{{ f.baslik }}</b></a><br><span class="soluk">{{ f.firma }} · {{ f.il }}{% if f.ilce %} / {{ f.ilce }}{% endif %} · kaydedildi {{ f.tarih }}</span>
+           {% else %}<b>Kaldırılmış ilan</b>{% endif %}</div>
+      <div class="sag">{% if f.ilan_durum and f.ilan_durum != 'yayinda' %}<span class="cip yok">İlan kapandı</span>{% endif %}
+        <form method="post" action="{{ url_for('uye.favori', ilan_id=f.ilan_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="sonra" value="{{ url_for('uye.hesabim') }}"><button class="link-btn">Çıkar</button></form></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="soluk">Henüz kaydettiğin ilan yok. İlanlardaki <b>☆ Kaydet</b> düğmesiyle beğendiğin ilanları burada toplayabilirsin.</p>{% endif %}
+</div>
+
+<div class="kart">
+  <h2>🔔 Yeni ilan bildirimi</h2>
+  <form method="post" action="{{ url_for('uye.bildirim') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <label class="kutu"><input type="checkbox" name="bildirim" value="1" {% if u.bildirim %}checked{% endif %} {% if not u.cv_var %}disabled{% endif %}>
+      <span>CV'me uygun (en az 70 puan) yeni bir ilan yayınlanınca bana e-posta gönder.</span></label>
+    {% if not u.cv_var %}<p class="soluk">Bunun için önce CV'ni yükle.</p>{% endif %}
+    <button class="btn ikincil" {% if not u.cv_var %}disabled{% endif %}>Kaydet</button>
+  </form>
+  <p class="soluk">Bildirim için CV'n yeni ilanla otomatik karşılaştırılır. İstediğin zaman kapatabilirsin.</p>
+</div>
+
 <p class="soluk">Bir işveren başvurunu "Görüşmeye çağrıldı", "İnceleniyor" ya da "Olumsuz" olarak işaretlediğinde e-postana haber gelir.</p>
 {% include "_hesap_bilgi.html" %}
 {% endblock %}

@@ -51,6 +51,15 @@ app.register_blueprint(uyelik.bp)
 app.permanent_session_lifetime = 30 * 24 * 3600
 
 
+def _favori_idleri():
+    if not session.get("uid") or request.endpoint not in ("ilanlar", "index", "form_doldur", "cv_eslestir", "cv_guncelle"):
+        return set()
+    try:
+        return db.favori_idleri(session["uid"])
+    except Exception:
+        return set()
+
+
 @app.context_processor
 def inject_globals():
     if "csrf" not in session:
@@ -58,6 +67,7 @@ def inject_globals():
     return {"SITE_ADI": SITE_ADI, "OKUL_ADI": OKUL_ADI, "S": S,
             "csrf_token": session["csrf"], "is_admin": session.get("admin", False),
             "uye": uyelik.kullanici() if session.get("uid") else None, "yetkili": uyelik.yetkili, "uyelik_acik": uyelik.acik(),
+            "favori_idleri": _favori_idleri(),
             "deneyim_etiketi": dict(S.DENEYIM_SECENEKLERI)}
 
 
@@ -96,7 +106,7 @@ KAYIT_ADLARI = {
     "uye.basvuru_isaretle": "Başvuru durumunu değiştirdi", "uye.basvur": "İlana başvurdu",
     "uye.geri_al": "Başvurusunu geri aldı", "uye.hesap_sil": "Hesabını sildi", "uye.cv_yukle": "CV yükledi",
     "uye.ilan_yeni": "İlan verdi", "uye.ilan_duzenle": "İlanını düzenledi", "uye.ilan_kapat": "İlanını kapattı",
-    "uye.bilgiler": "Hesap bilgilerini güncelledi",
+    "uye.bilgiler": "Hesap bilgilerini güncelledi", "uye.bildirim": "Yeni ilan bildirimini değiştirdi",
 }
 SADECE_POST = {"ilan_yeni", "ilan_duzenle", "uye.ilan_yeni", "uye.ilan_duzenle", "uye.bilgiler"}
 
@@ -583,7 +593,9 @@ def ilan_yeni():
                 flash(h, "hata")
             return render_template("ilan_form.html", ilan=_form_as_job(form), mod="yeni")
         esler = benzer.benzer_bul(dict(form), db.list_jobs(only_published=False))
-        db.add_job(form, durum=form.get("durum") or "yayinda")
+        yeni_id = db.add_job(form, durum=form.get("durum") or "yayinda")
+        if (form.get("durum") or "yayinda") == "yayinda" and yeni_id:
+            uyelik.yeni_ilan_bildir(yeni_id, request.url_root.rstrip("/"))
         flash("İlan eklendi ve yayına alındı.", "basari")
         if esler:
             flash("Dikkat: bu ilana çok benzeyen ilan zaten var: " + ", ".join(f"#{j['id']} {j['baslik']}" for j in esler[:3])
@@ -618,6 +630,8 @@ def ilan_durum(job_id):
     check_csrf()
     durum = request.form.get("durum", "")
     db.set_status(job_id, durum)
+    if durum == "yayinda":
+        uyelik.yeni_ilan_bildir(job_id, request.url_root.rstrip("/"))
     flash({"yayinda": f"İlan yayında (son başvuru tarihi yoksa {db.ILAN_SURE_GUN} gün).", "pasif": "İlan yayından kaldırıldı."}.get(durum, "Güncellendi."), "basari")
     return redirect(url_for("admin"))
 

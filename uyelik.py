@@ -139,6 +139,40 @@ def _bildir(alici, konu, satirlar, baglanti):
     threading.Thread(target=gonder, daemon=True).start()
 
 
+BILDIRIM_ESIGI = 70        # CV'ye uygunluk puanı en az bu kadarsa yeni ilan bildirimi gider
+BILDIRIM_GUNLUK_SINIR = 150  # Brevo ücretsiz planı günde 300 e-posta; giriş kodlarına pay bırakılır
+
+
+def yeni_ilan_bildir(ilan_id, kok_adres):
+    """İlan yayına girince, bildirimi açık iş arayanlardan CV'si bu ilana uyanlara e-posta gönderir (arka planda)."""
+    def calis():
+        try:
+            import cv
+            ilan = db.get_job(ilan_id)
+            if not ilan or ilan["durum"] != "yayinda":
+                return
+            for k in db.bildirim_isteyenler():
+                if db.bugun_bildirim_sayisi() >= BILDIRIM_GUNLUK_SINIR:
+                    return
+                try:
+                    metin = cv.metin_cikar(k["cv_adi"] or "cv.txt", base64.b64decode(k["cv_veri"]))
+                    sonuc = cv.puanla(cv.bilgi_cikar(metin, ""), ilan)
+                except Exception:
+                    continue
+                if sonuc["skor"] < BILDIRIM_ESIGI or not sonuc["uygun"] or not db.bildirim_kaydet(ilan_id, k["id"], sonuc["skor"]):
+                    continue
+                yer = ilan["il"] + (f" / {ilan['ilce']}" if ilan.get("ilce") else "")
+                _bildir(k["eposta"], f"Sana uygun yeni ilan: {ilan['baslik']}",
+                        [f"Merhaba {k['ad'].split(' ')[0]},",
+                         f"CV'ne uygun yeni bir ilan yayınlandı: \"{ilan['baslik']}\" – {ilan['firma']} ({yer}).",
+                         f"CV'ne göre uygunluk puanın: {sonuc['skor']}/100.",
+                         "Bu e-postaları istemiyorsan sitedeki \"Hesabım\" sayfasından kapatabilirsin."],
+                        f"{kok_adres}/ilanlar#ilan-{ilan_id}")
+        except Exception:
+            pass
+    threading.Thread(target=calis, daemon=True).start()
+
+
 def acik():
     return eposta.hazir() or eposta.deneme_modu()
 
@@ -274,7 +308,34 @@ def hesabim(u):
         session["admin"] = True
     if u["tur"] == "isveren":
         return render_template("hesap_isveren.html", u=u, ilanlar=db.sahip_ilanlari(u["id"]))
-    return render_template("hesap_aday.html", u=u, basvurular=db.basvurularim(u["id"]))
+    return render_template("hesap_aday.html", u=u, basvurular=db.basvurularim(u["id"]), favoriler=db.favorilerim(u["id"]))
+
+
+@bp.route("/favori/<int:ilan_id>", methods=["POST"])
+def favori(ilan_id):
+    _check_csrf()
+    u = kullanici()
+    geri = request.form.get("sonra", "")
+    geri = geri if geri.startswith("/") and not geri.startswith("//") else url_for("ilanlar") + f"#ilan-{ilan_id}"
+    if not u:
+        return redirect(url_for("uye.giris", tur="isarayan", sonra=geri))
+    if u["tur"] != "isarayan" or not db.get_job(ilan_id):
+        abort(404)
+    eklendi = db.favori_degistir(u["id"], ilan_id)
+    if request.headers.get("X-Requested-With") == "fetch":
+        return {"favori": eklendi}
+    flash("İlan kaydedildi. \"Hesabım\" sayfasında görebilirsin." if eklendi else "İlan kaydettiklerinden çıkarıldı.", "basari")
+    return redirect(geri)
+
+
+@bp.route("/hesabim/bildirim", methods=["POST"])
+@giris_gerekli("isarayan")
+def bildirim(u):
+    _check_csrf()
+    acik_mi = request.form.get("bildirim") == "1"
+    db.bildirim_ayarla(u["id"], acik_mi)
+    flash("Sana uygun yeni ilan çıkınca e-posta gelecek." if acik_mi else "Yeni ilan e-postaları kapatıldı.", "basari")
+    return redirect(url_for("uye.hesabim"))
 
 
 @bp.route("/hesabim/tur", methods=["POST"])

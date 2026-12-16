@@ -234,6 +234,7 @@ def set_status(job_id, durum):
 def delete_job(job_id):
     _run("DELETE FROM basvurular WHERE ilan_id = ?", (job_id,))
     _run(f"DELETE FROM {TABLE} WHERE id = ?", (job_id,))
+    _run("DELETE FROM favoriler WHERE ilan_id = ?", (job_id,))
 
 
 def get_job(job_id):
@@ -286,7 +287,7 @@ def export_jobs():
 
 
 # ================================================================ üyelik ve başvurular
-KULLANICI_ALANLARI = ("eposta", "tur", "ad", "telefon", "firma", "onay", "olusturma", "cv_adi", "cv_tarih")
+KULLANICI_ALANLARI = ("eposta", "tur", "ad", "telefon", "firma", "onay", "olusturma", "cv_adi", "cv_tarih", "bildirim")
 
 
 def init_uyelik():
@@ -296,6 +297,17 @@ def init_uyelik():
              olusturma TEXT DEFAULT '', cv_adi TEXT DEFAULT '', cv_veri TEXT DEFAULT '', cv_tarih TEXT DEFAULT '')""")
     _run(f"""CREATE TABLE IF NOT EXISTS basvurular (id {id_col}, ilan_id INTEGER NOT NULL, kullanici_id INTEGER NOT NULL,
              tarih TEXT DEFAULT '', durum TEXT DEFAULT 'yeni', UNIQUE (ilan_id, kullanici_id))""")
+    _run(f"""CREATE TABLE IF NOT EXISTS favoriler (id {id_col}, ilan_id INTEGER NOT NULL, kullanici_id INTEGER NOT NULL,
+             tarih TEXT DEFAULT '', UNIQUE (ilan_id, kullanici_id))""")
+    _run(f"""CREATE TABLE IF NOT EXISTS ilan_bildirimleri (id {id_col}, ilan_id INTEGER NOT NULL, kullanici_id INTEGER NOT NULL,
+             tarih TEXT DEFAULT '', puan INTEGER DEFAULT 0, UNIQUE (ilan_id, kullanici_id))""")
+    if _is_pg():
+        mevcut = {r["column_name"] for r in _run(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'kullanicilar'", fetch="all")}
+    else:
+        mevcut = {r["name"] for r in _run("PRAGMA table_info(kullanicilar)", fetch="all")}
+    if "bildirim" not in mevcut:  # uygun yeni ilan e-postası (yalnız kişi açarsa: 1)
+        _run("ALTER TABLE kullanicilar ADD COLUMN bildirim INTEGER DEFAULT 0")
 
 
 def _kullanici(row):
@@ -334,13 +346,15 @@ def kullanici_onay(kid, onay):
 
 
 def kullanici_sil(kid):
-    """Hesap ve bağlı veriler: başvurular silinir; işverenin ilanları yayından kalkar (sahipsiz kalır)."""
+    """Hesap ve bağlı veriler (favoriler, bildirim kayıtları dahil): başvurular silinir; işverenin ilanları yayından kalkar (sahipsiz kalır)."""
     _run("DELETE FROM basvurular WHERE kullanici_id = ?", (kid,))
     ilanlar = _run(f"SELECT id FROM {TABLE} WHERE sahip_id = ?", (kid,), fetch="all")
     for i in ilanlar:
         _run("DELETE FROM basvurular WHERE ilan_id = ?", (i["id"],))
     _run(f"UPDATE {TABLE} SET durum = 'pasif', sahip_id = 0 WHERE sahip_id = ?", (kid,))
     _run("DELETE FROM kullanicilar WHERE id = ?", (kid,))
+    _run("DELETE FROM favoriler WHERE kullanici_id = ?", (kid,))
+    _run("DELETE FROM ilan_bildirimleri WHERE kullanici_id = ?", (kid,))
 
 
 def kullanicilar(tur=None):
@@ -511,3 +525,46 @@ def islem_kayitlari(kim="", ara="", limit=500):
 
 def kayit_kisileri():
     return [r["kim"] for r in _run("SELECT kim, MAX(id) AS son FROM islem_kayitlari GROUP BY kim ORDER BY son DESC", fetch="all")]
+
+
+# ================================================================ favoriler ve yeni ilan bildirimleri
+def favori_degistir(kid, ilan_id):
+    """İlan favorilerdeyse çıkarır, değilse ekler. Dönüş: şimdi favoride mi."""
+    if _run("SELECT id FROM favoriler WHERE kullanici_id = ? AND ilan_id = ?", (kid, ilan_id), fetch="one"):
+        _run("DELETE FROM favoriler WHERE kullanici_id = ? AND ilan_id = ?", (kid, ilan_id))
+        return False
+    _run("INSERT INTO favoriler (ilan_id, kullanici_id, tarih) VALUES (?, ?, ?)", (ilan_id, kid, date.today().isoformat()))
+    return True
+
+
+def favori_idleri(kid):
+    return {r["ilan_id"] for r in _run("SELECT ilan_id FROM favoriler WHERE kullanici_id = ?", (kid,), fetch="all")}
+
+
+def favorilerim(kid):
+    return _run(f"SELECT f.ilan_id, f.tarih, i.baslik, i.firma, i.il, i.ilce, i.durum AS ilan_durum "
+                f"FROM favoriler f LEFT JOIN {TABLE} i ON i.id = f.ilan_id WHERE f.kullanici_id = ? ORDER BY f.id DESC",
+                (kid,), fetch="all")
+
+
+def bildirim_ayarla(kid, acik):
+    _run("UPDATE kullanicilar SET bildirim = ? WHERE id = ?", (1 if acik else 0, kid))
+
+
+def bildirim_isteyenler():
+    """Yeni ilan bildirimi açık ve CV'si olan iş arayanlar (CV'leriyle)."""
+    return _run("SELECT id, eposta, ad, cv_adi, cv_veri FROM kullanicilar "
+                "WHERE tur = 'isarayan' AND bildirim = 1 AND cv_veri <> ''", fetch="all")
+
+
+def bildirim_kaydet(ilan_id, kid, puan):
+    """Bu ilan için bu kişiye daha önce bildirim gitmediyse kaydeder ve True döner."""
+    if _run("SELECT id FROM ilan_bildirimleri WHERE ilan_id = ? AND kullanici_id = ?", (ilan_id, kid), fetch="one"):
+        return False
+    _run("INSERT INTO ilan_bildirimleri (ilan_id, kullanici_id, tarih, puan) VALUES (?, ?, ?, ?)",
+         (ilan_id, kid, date.today().isoformat(), int(puan)))
+    return True
+
+
+def bugun_bildirim_sayisi():
+    return int(_run("SELECT COUNT(*) AS n FROM ilan_bildirimleri WHERE tarih = ?", (date.today().isoformat(),), fetch="one")["n"])

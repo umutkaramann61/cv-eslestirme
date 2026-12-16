@@ -309,3 +309,11 @@ main > .sayilar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ilerleme-adim li.bitti { opacity: .85; }
 .ilerleme-adim li.bitti::before { content: "✓ "; color: #2e9d5b; }
 @media (prefers-reduced-motion: reduce) { .ilerleme-cubuk > div { animation: none; width: 100%; opacity: .5; } }
+
+/* Favori (kaydet) düğmesi */
+.favori-form { display: inline-block; margin: 0 .5rem .5rem 0; }
+.favori-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .4rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--cizgi, #d6dde6); background: var(--yuzey, #fff); color: inherit; font: inherit; font-size: .9rem; }
+.favori-btn span:first-child { font-size: 1.05rem; color: #e0a000; }
+.favori-btn.secili { background: #e0a00018; border-color: #e0a00080; font-weight: 600; }
+.favori-btn:hover { border-color: #e0a000; }

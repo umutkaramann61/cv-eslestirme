@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ SITE_ADI }}{% endblock %} · {{ OKUL_ADI }}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261216b">
 </head>
 <body>
 <header class="ust">
@@ -92,6 +92,23 @@
       }
     }, true);
   })();
+</script>
+<script>
+  // Kaydet (favori): sayfa yenilenmeden açılıp kapanır
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f.classList || !f.classList.contains('favori-form') || !window.fetch) return;
+    e.preventDefault();
+    var b = f.querySelector('button');
+    fetch(f.action, {method: 'POST', body: new FormData(f), headers: {'X-Requested-With': 'fetch'}, credentials: 'same-origin', redirect: 'manual'})
+      .then(function (r) { if (r.type === 'opaqueredirect' || !r.ok) { f.submit(); return null; } return r.json(); })
+      .then(function (j) {
+        if (!j) return;
+        b.classList.toggle('secili', j.favori); b.setAttribute('aria-pressed', j.favori);
+        b.firstElementChild.textContent = j.favori ? '★' : '☆';
+        b.querySelector('.fav-yazi').textContent = j.favori ? 'Kaydedildi' : 'Kaydet';
+      }).catch(function () { f.submit(); });
+  });
 </script>
 <script>
   // Instagram gönderileri: sayfada varsa Instagram'ın resmî gömme kodunu yükle
