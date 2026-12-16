@@ -15,4 +15,4 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: OKUL_ADI
-        value: "Haydarpaşa MTAL"
+        value: "Üsküdar İnovasyon Kurs Merkezi"

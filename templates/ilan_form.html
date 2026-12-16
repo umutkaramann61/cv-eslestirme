@@ -4,7 +4,7 @@
 {% set yonetici = mod in ('yeni', 'duzenle') %}
 {% block title %}{{ basliklar[mod] }}{% endblock %}
 {% block baslik %}{{ basliklar[mod] }}{% endblock %}
-{% block alt %}{% if mod == 'isletme' %}<p>İlanınız okul yönetimi tarafından kontrol edildikten sonra yayına girer.{% if uyelik_acik %} <a href="{{ url_for('uye.giris', tur='isveren') }}">İşveren olarak üye olursanız</a> başvuruları sitede görürsünüz.{% endif %}</p>{% elif mod == 'uye' %}<p>{{ ilan.firma }} · İlan{% if ilan.id %}daki değişiklikler{% endif %}, okul yönetimi kontrol edince yayına girer. Başvurular hesabında görünür.</p>{% endif %}{% endblock %}
+{% block alt %}{% if mod == 'isletme' %}<p>İlanınız site yönetimi tarafından kontrol edildikten sonra yayına girer.{% if uyelik_acik %} <a href="{{ url_for('uye.giris', tur='isveren') }}">İşveren olarak üye olursanız</a> başvuruları sitede görürsünüz.{% endif %}</p>{% elif mod == 'uye' %}<p>{{ ilan.firma }} · İlan{% if ilan.id %}daki değişiklikler{% endif %}, site yönetimi kontrol edince yayına girer. Başvurular hesabında görünür.</p>{% endif %}{% endblock %}
 {% block ikon %}{{ ikon('fabrika') }}{% endblock %}
 {% block content %}
 

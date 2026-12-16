@@ -27,7 +27,7 @@
     function g() {
       var t = (document.querySelector('[name=tur]:checked') || {}).value;
       f.hidden = t !== 'isveren'; f.querySelector('input').required = t === 'isveren';
-      b.textContent = t === 'isveren' ? 'İşveren hesapları okul yönetiminin onayından sonra ilan verebilir ve başvuruları görebilir.'
+      b.textContent = t === 'isveren' ? 'İşveren hesapları site yönetiminin onayından sonra ilan verebilir ve başvuruları görebilir.'
         : t === 'isarayan' ? 'Başvurduğun işverenler adını, telefonunu, e-postanı ve yüklediğin CV\'yi görür.' : '';
     }
     document.querySelectorAll('[name=tur]').forEach(function (r) { r.addEventListener('change', g); }); g();

@@ -8,9 +8,9 @@
 {% block ikon %}{{ ikon('fabrika') }}{% endblock %}
 {% block content %}
 {% if u.onay == 'bekliyor' %}
-<div class="uyari bilgi"><b>Hesabın onay bekliyor.</b> Okul yönetimi firmanı kontrol edip onaylayınca ilan verebilir ve başvuruları görebilirsin.</div>
+<div class="uyari bilgi"><b>Hesabın onay bekliyor.</b> Site yönetimi firmanı kontrol edip onaylayınca ilan verebilir ve başvuruları görebilirsin.</div>
 {% elif u.onay == 'red' %}
-<div class="uyari hata">Hesabın okul yönetimi tarafından onaylanmadı. Bilgi için okulla iletişime geçin.</div>
+<div class="uyari hata">Hesabın site yönetimi tarafından onaylanmadı. Bilgi için site yönetimiyle iletişime geçin.</div>
 {% else %}
 <ul class="sayilar">
   <li><b>{{ ilanlar|length }}</b><span>ilan</span></li>
@@ -36,7 +36,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="soluk">Henüz ilanın yok. "Yeni ilan ver" ile ilk ilanını oluştur; okul yönetimi kontrol edince yayına girer.</p>
+  <p class="soluk">Henüz ilanın yok. "Yeni ilan ver" ile ilk ilanını oluştur; site yönetimi kontrol edince yayına girer.</p>
   {% endif %}
 </div>
 {% endif %}

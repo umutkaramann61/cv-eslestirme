@@ -39,7 +39,7 @@ if os.environ.get("RENDER") or os.environ.get("COOKIE_SECURE") == "1":
     app.config.update(SESSION_COOKIE_SAMESITE="None", SESSION_COOKIE_SECURE=True)
 
 SITE_ADI = os.environ.get("SITE_ADI", "Kariyer Eşleştirme")
-OKUL_ADI = os.environ.get("OKUL_ADI", "Haydarpaşa MTAL")
+OKUL_ADI = os.environ.get("OKUL_ADI", "Üsküdar İnovasyon Kurs Merkezi")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 FRAME_ANCESTORS = os.environ.get("FRAME_ANCESTORS", "*")
 

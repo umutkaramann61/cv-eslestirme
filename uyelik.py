@@ -249,7 +249,7 @@ def kayit():
                     db.kullanici_tur(u["id"], tur)
                     flash("Hesabın oluşturuldu. Yönetici olarak tüm bölümlere girebilirsin.", "basari")
                 elif tur == "isveren":
-                    flash("Hesabın oluşturuldu. Okul yönetimi hesabını onaylayınca ilan verebilir ve başvuruları görebilirsin.", "basari")
+                    flash("Hesabın oluşturuldu. Site yönetimi hesabını onaylayınca ilan verebilir ve başvuruları görebilirsin.", "basari")
                 else:
                     flash("Hesabın oluşturuldu. CV'ni yükle; ilanlara tek tıkla başvurabilirsin.", "basari")
                 return redirect(y.get("sonra") or url_for("uye.hesabim"))
@@ -403,7 +403,7 @@ def geri_al(u, ilan_id):
 # ---------------------------------------------------------------- işveren
 def _isveren_onayli(u):
     if u["onay"] != "onayli":
-        flash("Hesabın okul yönetiminin onayını bekliyor.", "hata")
+        flash("Hesabın site yönetiminin onayını bekliyor.", "hata")
         return False
     return True
 
@@ -430,7 +430,7 @@ def ilan_yeni(u):
                 flash(h, "hata")
             return render_template("ilan_form.html", ilan=_form_as_job(form), mod="uye")
         db.add_job(form, durum="bekliyor", sahip_id=u["id"])
-        flash("İlanın alındı. Okul yönetimi kontrol edince yayına girecek.", "basari")
+        flash("İlanın alındı. Site yönetimi kontrol edince yayına girecek.", "basari")
         return redirect(url_for("uye.hesabim"))
     return render_template("ilan_form.html", ilan={"firma": u["firma"]}, mod="uye")
 
@@ -438,7 +438,7 @@ def ilan_yeni(u):
 @bp.route("/hesabim/ilan/<int:ilan_id>/duzenle", methods=["GET", "POST"])
 @giris_gerekli("isveren")
 def ilan_duzenle(u, ilan_id):
-    """İşveren kendi ilanını düzenler; değişiklik okul yönetiminin onayından sonra yayına girer."""
+    """İşveren kendi ilanını düzenler; değişiklik site yönetiminin onayından sonra yayına girer."""
     from app import _form_as_job, validate_job
     if not _isveren_onayli(u):
         return redirect(url_for("uye.hesabim"))
@@ -455,7 +455,7 @@ def ilan_duzenle(u, ilan_id):
                 flash(h, "hata")
             return render_template("ilan_form.html", ilan=_form_as_job(form) | {"id": ilan_id}, mod="uye")
         db.update_job(ilan_id, form)
-        flash("İlanın güncellendi. Okul yönetimi kontrol edince yeniden yayına girecek; başvurular korunur.", "basari")
+        flash("İlanın güncellendi. Site yönetimi kontrol edince yeniden yayına girecek; başvurular korunur.", "basari")
         return redirect(url_for("uye.hesabim"))
     return render_template("ilan_form.html", ilan=ilan, mod="uye")
 

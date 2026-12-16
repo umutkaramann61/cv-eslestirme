@@ -7,12 +7,12 @@
 {% block content %}
 <article class="kart metin-sayfa">
   {% if not kvkk_onayli %}
-  <p class="uyari bilgi"><b>Taslak:</b> Bu metin henüz okul idaresi tarafından onaylanmamıştır. Sitenin verileri nasıl işlediğini bilgilendirme amacıyla anlatır.</p>
+  <p class="uyari bilgi"><b>Taslak:</b> Bu metin henüz Kaymakamlık tarafından onaylanmamıştır. Sitenin verileri nasıl işlediğini bilgilendirme amacıyla anlatır.</p>
   {% endif %}
   <p>Bu sayfa, {{ SITE_ADI }} sitesini kullanırken hangi bilgilerinin neden işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında açıklar.</p>
 
   <h2>Veri sorumlusu</h2>
-  <p>{% if kvkk_sorumlu %}{{ kvkk_sorumlu }}{% else %}Okul idaresinin onayıyla bu bölüme yazılacaktır.{% endif %}
+  <p>{% if kvkk_sorumlu %}{{ kvkk_sorumlu }}{% else %}Kaymakamlığın onayıyla bu bölüme yazılacaktır.{% endif %}
     {% if kvkk_iletisim %}<br>İletişim: {{ kvkk_iletisim }}{% endif %}</p>
 
   <h2>Uygun ilan ararken (CV yükleme / form)</h2>
@@ -53,7 +53,7 @@
   <p>Site yalnızca formların güvenli çalışması ve üyelerin oturumunun açık kalması için gerekli bir oturum çerezi kullanır; reklam veya izleme çerezi yoktur. Instagram gönderisi içeren ilanlarda Instagram kendi çerezlerini kullanabilir.</p>
 
   <h2>Hukuki sebep</h2>
-  <p>{% if kvkk_hukuki %}{{ kvkk_hukuki }}{% else %}İşlemenin ve yurt dışında işlemenin KVKK'daki hukuki dayanağı, okul idaresinin onayıyla bu bölüme yazılacaktır.{% endif %}</p>
+  <p>{% if kvkk_hukuki %}{{ kvkk_hukuki }}{% else %}İşlemenin ve yurt dışında işlemenin KVKK'daki hukuki dayanağı, Kaymakamlığın onayıyla bu bölüme yazılacaktır.{% endif %}</p>
 
   <h2>Hakların</h2>
   <p>KVKK'nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zararın giderilmesini isteme hakların vardır. Bunun için veri sorumlusuna başvurabilirsin.</p>
