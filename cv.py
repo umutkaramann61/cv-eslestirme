@@ -47,7 +47,21 @@ def metin_cikar(dosya_adi, veri):
                 return veri.decode(kod)
             except UnicodeDecodeError:
                 continue
-    raise ValueError("Desteklenmeyen dosya türü. Lütfen PDF, Word (.docx) veya .txt yükleyin.")
+    raise ValueError(dosya_turu_hatasi(ad))
+
+
+def dosya_turu_hatasi(ad):
+    """Desteklenmeyen dosya için anlaşılır açıklama."""
+    uz = ad.rsplit(".", 1)[-1].lower() if "." in ad else ""
+    if uz == "doc":
+        return "Eski Word dosyası (.doc) okunamıyor. Word'de açıp \"Farklı Kaydet → Word Belgesi (.docx)\" seçin ve onu yükleyin."
+    if uz in ("jpg", "jpeg", "png", "heic", "webp", "gif", "bmp"):
+        return "Fotoğraf veya resim dosyasındaki yazı okunamıyor. CV'nin PDF ya da Word (.docx) halini yükleyin ya da formu doldurun."
+    if uz in ("odt", "rtf", "pages"):
+        return f".{uz} dosyası okunamıyor. Dosyayı PDF ya da Word (.docx) olarak kaydedip yükleyin."
+    if uz in ("zip", "rar", "7z"):
+        return "Sıkıştırılmış dosya (.zip/.rar) yüklenemez. İçindeki CV'yi (PDF veya .docx) yükleyin."
+    return "Bu dosya türü desteklenmiyor. Lütfen PDF, Word (.docx) veya .txt yükleyin."
 
 
 # ---------------------------------------------------------------- CV'den bilgi
@@ -107,6 +121,8 @@ def _deneyim_ay(cv_kucuk):
     satirlar, bolum, bolumler = _duzelt(cv_kucuk).splitlines(), "", []
     for satir in satirlar:
         if satir.strip() and len(satir.split()) <= 5 and not re.search(r"\d", satir):
+            # İngilizce büyük harfli başlıklar Türkçe küçültmede "EDUCATION" → "educatıon" olur: ikisine de bak
+            satir = satir + " " + satir.replace("ı", "i")
             if EGITIM_BASLIK.search(satir):
                 bolum = "egitim"
             elif re.search(r"gönüllü|volunteer|sosyal sorumluluk", satir):
@@ -326,7 +342,10 @@ def puanla(bilgi, job):
     ortak_var = bool(cv_alan & set(istenen) or set(bilgi["beceriler"]) & set(isteneb)
                      or (not istenen and not isteneb))
     skor = max(0, min(100, toplam))
-    return {"ilan": job, "skor": skor, "eslesen": eslesen,
+    dokum = [("Uzmanlık", uzmanlik, 45), ("Beceriler", kelime, 15), ("Deneyim", sure, 10),
+             ("Mezuniyet", mezuniyet, 15), ("Şartlar", belge, 10), ("Konum", il, 5)]
+    return {"ilan": job, "skor": skor, "eslesen": eslesen, "dokum": [(a, int(round(p)), m) for a, p, m in dokum],
+            "tavan": bool(duzey),
             "uygun": not duzey and skor >= S.UYGUNLUK_SINIRI and (ortak_var or not cv_alan),
             "eksik": [e[0] for e in eksik_k], "eksik_k": eksik_k}
 

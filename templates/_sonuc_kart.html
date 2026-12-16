@@ -7,6 +7,9 @@
   <div class="sonuc-ic">
     {% include "_ilan_ozet.html" %}
     <div class="cubuk"><div class="dolu {{ renk }}" style="width: {{ r.skor }}%"></div></div>
+    {% if r.dokum %}<ul class="puan-dokum" aria-label="Puanın dağılımı">
+      {% for ad, p, m in r.dokum %}<li class="{{ 'tam' if p >= m else ('yok' if p == 0 else 'kismi') }}"><span>{{ ad }}</span><b>{{ p }}</b><small>/{{ m }}</small></li>{% endfor %}
+    </ul>{% if r.tavan %}<p class="soluk kucuk">İstenen eğitim düzeyi karşılanmadığı için puan en fazla 40 olabilir.</p>{% endif %}{% endif %}
     <div class="beceriler">
       {% if r.eslesen %}<div><b>✓ Uygun:</b> {% for s in r.eslesen %}<span class="cip var">{{ s }}</span>{% endfor %}</div>{% endif %}
       {% if r.eksik %}<div><b>✗ Eksik:</b>

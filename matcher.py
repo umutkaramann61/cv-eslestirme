@@ -194,7 +194,10 @@ def score(seeker, job):
         eksik.insert(0, f"Eğitim düzeyi: en az {mezun.DUZEY_ADI[duzey]} isteniyor")
     skor = max(0, min(100, toplam))
     ortak_var = not istenen or bool(set(istenen) & set(deneyim_ay))
+    dokum = [("Uzmanlık", uzmanlik, 45), ("Deneyim", sure, 20), ("Mezuniyet", mezuniyet, 15),
+             ("Şartlar", belge, 10), ("İlçe", ilce, 10)]
     return {"ilan": job, "skor": skor, "eslesen": eslesen, "eksik": eksik,  # deneyimsiz adayda ortak alan aranmaz
+            "dokum": [(a, int(round(p)), m) for a, p, m in dokum], "tavan": bool(duzey),
             "uygun": not duzey and skor >= UYGUNLUK_SINIRI and (ortak_var or not deneyim_ay)}
 
 

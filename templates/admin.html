@@ -18,6 +18,8 @@
 </ul>
 {% set bekleyen_isveren = isverenler | selectattr('onay', 'equalto', 'bekliyor') | list %}
 {% if bekleyen_isveren %}<div class="uyari bilgi"><b>{{ bekleyen_isveren|length }}</b> işveren hesabı onay bekliyor. <a href="#isverenler">Aşağıdan inceleyin.</a></div>{% endif %}
+{% set benzerler = ilanlar | selectattr('benzer') | list | length %}
+{% if benzerler %}<div class="uyari hata"><b>{{ benzerler }}</b> ilanın benzeri var (aynı firma, benzer başlık). Listede "⚠ Benzer ilan" yazanlara bakın; aynı ilansa birini silin.</div>{% endif %}
 {% if bekleyen %}<div class="uyari bilgi"><b>{{ bekleyen }}</b> ilan onay bekliyor. İncelemek için "Düzenle"ye, yayına almak için "Onayla"ya basın.</div>{% endif %}
 
 {% set dolan = ilanlar | selectattr('durum', 'equalto', 'yayinda') | selectattr('kalan') | selectattr('kalan', 'lt', 0) | list | length %}
@@ -30,6 +32,7 @@
   {% for i in ilanlar %}
   <tr id="ilan-{{ i.id }}">
     <td>{% if i.instagram %}<span class="ig-rozet" title="Instagram gönderisi">IG</span> {% endif %}<b>{{ i.baslik }}</b><br><span class="soluk">{{ i.firma }} · {{ i.iletisim }}</span>{% if i.sahip_id %} <span class="cip var" title="Üye işverenin ilanı; başvuruları işveren de görür">Üye işveren{% if sahipler.get(i.sahip_id) %}: {{ sahipler[i.sahip_id].firma }}{% endif %}</span>{% endif %}
+      {% if i.benzer %}<br><span class="cip yok" title="Aynı firma, benzer başlık. Aynı ilansa birini silin.">⚠ Benzer ilan: {% for b in i.benzer %}<a href="#ilan-{{ b }}">#{{ b }}</a>{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}
       {% set onayli = isverenler | selectattr('onay', 'equalto', 'onayli') | list %}
       {% if onayli %}<form method="post" action="{{ url_for('ilan_sahip', job_id=i.id) }}" class="sahip-form">
         <input type="hidden" name="csrf" value="{{ csrf_token }}">

@@ -15,6 +15,7 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template,
                    request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import benzer
 import cv
 import db
 import instagram
@@ -507,6 +508,7 @@ def admin():
     bekleyen = sum(1 for j in jobs if j["durum"] == "bekliyor")
     for j in jobs:
         j["kalan"] = db.kalan_gun(j)
+    benzer.benzerleri_isaretle(jobs)
     isverenler = db.kullanicilar("isveren")
     return render_template("admin.html", sure=db.ILAN_SURE_GUN, ilanlar=jobs, bekleyen=bekleyen, ig=instagram.durum(),
                            isverenler=isverenler, aday_sayisi=len(db.kullanicilar("isarayan")),
@@ -580,8 +582,12 @@ def ilan_yeni():
             for h in hatalar:
                 flash(h, "hata")
             return render_template("ilan_form.html", ilan=_form_as_job(form), mod="yeni")
+        esler = benzer.benzer_bul(dict(form), db.list_jobs(only_published=False))
         db.add_job(form, durum=form.get("durum") or "yayinda")
         flash("İlan eklendi ve yayına alındı.", "basari")
+        if esler:
+            flash("Dikkat: bu ilana çok benzeyen ilan zaten var: " + ", ".join(f"#{j['id']} {j['baslik']}" for j in esler[:3])
+                  + ". Aynı ilansa birini silin.", "hata")
         return redirect(url_for("admin"))
     return render_template("ilan_form.html", ilan={}, mod="yeni")
 
